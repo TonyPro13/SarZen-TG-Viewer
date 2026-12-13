@@ -21,6 +21,8 @@ import kotlinx.coroutines.launch
  * 2. fill in the minimal credential form for that choice.
  */
 class LoginActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(Language.wrap(newBase))
+
 
     private enum class Mode { BOT, QR }
 
@@ -138,27 +140,27 @@ class LoginActivity : AppCompatActivity() {
 
         val pending =
             if (signOutPending) {
-                "\nSwitching sign-in type erases the old Telegram session first."
+                Language.t("\nSwitching sign-in type erases the old Telegram session first.", "\nСмена способа входа удалит прежнюю сессию Telegram.")
             } else {
                 ""
             }
         hintText.text = when {
             isBot && baked ->
-                "Enter the @BotFather bot token,\nor type it on your phone." + pending
+                Language.t("Enter the @BotFather bot token,\nor type it on your phone.", "Введите токен бота от @BotFather\nили введите его на телефоне.") + pending
             isBot ->
-                "Enter your API ID + API Hash (my.telegram.org/apps)\n" +
-                "and the bot token you got from @BotFather." + pending
+                Language.t("Enter your API ID + API Hash (my.telegram.org/apps)\n", "Введите API ID и API Hash (my.telegram.org/apps)\n") +
+                Language.t("and the bot token you got from @BotFather.", "и токен бота от @BotFather.") + pending
             !baked ->
-                "Enter your API ID + API Hash (my.telegram.org/apps).\n" +
-                "Then scan the code with your phone's Telegram app\n" +
-                "(Settings > Devices > Link Desktop Device), on the same Wi-Fi." + pending
-            else -> "Scan the code with your phone's Telegram app\nYou are already signed in." + pending
+                Language.t("Enter your API ID + API Hash (my.telegram.org/apps).\n", "Введите API ID и API Hash (my.telegram.org/apps).\n") +
+                Language.t("Then scan the code with your phone's Telegram app\n", "Затем сканируйте код в Telegram на телефоне\n") +
+                Language.t("(Settings > Devices > Link Desktop Device), on the same Wi-Fi.", "(Настройки → Устройства → Подключить устройство), в той же сети Wi-Fi.") + pending
+            else -> Language.t("Scan the code with your phone's Telegram app\nYou are already signed in.", "Сканируйте код в Telegram на телефоне\nВы уже вошли.") + pending
         }
         findViewById<View>(R.id.phoneButton).visibility =
             View.GONE
 
         continueButton.text =
-            if (isBot) "Save and connect" else "Save and show QR"
+            if (isBot) Language.t("Save and connect", "Сохранить и подключиться") else Language.t("Save and show QR", "Сохранить и показать QR")
         continueButton.requestFocus()
     }
 
@@ -170,15 +172,15 @@ class LoginActivity : AppCompatActivity() {
 
         val id = idText.toIntOrNull()
         if (id == null || id <= 0) {
-            status.text = "API ID must be a positive number (from my.telegram.org)"
+            status.text = Language.t("API ID must be a positive number (from my.telegram.org)", "API ID должен быть положительным числом (my.telegram.org)")
             return
         }
         if (hash.length < 32) {
-            status.text = "API Hash looks wrong (32 hex characters from my.telegram.org)"
+            status.text = Language.t("API Hash looks wrong (32 hex characters from my.telegram.org)", "Неверный API Hash (32 символа с my.telegram.org)")
             return
         }
         if (m == Mode.BOT && (!token.contains(':') || token.length < 30)) {
-            status.text = "Bot token looks wrong: it is like \"123456:ABC-DEF...\" from @BotFather"
+            status.text = Language.t("Bot token looks wrong: it is like \"123456:ABC-DEF...\" from @BotFather", "Неверный токен бота. Пример: \"123456:ABC-DEF...\" от @BotFather")
             return
         }
 
@@ -194,7 +196,7 @@ class LoginActivity : AppCompatActivity() {
         Credentials.save(this, id, hash, if (isBot) token else "", loginMode)
 
         lifecycleScope.launch {
-            status.text = if (isBot) "Connecting as bot..." else "Preparing QR sign-in..."
+            status.text = if (isBot) Language.t("Connecting as bot...", "Подключение бота…") else Language.t("Preparing QR sign-in...", "Подготовка входа по QR…")
             // TDLib keeps exactly one session per database: erase it when the
             // sign-in type changes or none was stored before
             val needsReset = previousMode == null || previousMode != loginMode ||
@@ -205,7 +207,7 @@ class LoginActivity : AppCompatActivity() {
             }
             TdLib.start(applicationContext)
             if (isBot) {
-                Toast.makeText(this@LoginActivity, "Credentials saved. Connecting...", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@LoginActivity, Language.t("Credentials saved. Connecting...", "Данные сохранены. Подключение…"), Toast.LENGTH_SHORT).show()
                 finish() // back to MainActivity, which waits for Ready and loads the library
             } else {
                 startActivity(Intent(this@LoginActivity, QrLoginActivity::class.java))

@@ -69,7 +69,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
     private var betaAction =
         ActionItem(ACTION_BETA_UPDATES, "β", "Beta updates", "Off — stable versions only")
     private var sortViewAction =
-        ActionItem(ACTION_SORT_VIEW, "▤", "Sort & view", "Newest • Cards")
+        ActionItem(ACTION_SORT_VIEW, "▤", Language.t("Sort & view", "Сортировка и вид"), Language.t("Newest • Cards", "Новые • Карточки"))
     private var syncAction =
         ActionItem(ACTION_BACKUP, "⇄", "Sync across devices", "On — continue on any device")
     private var iconAction =
@@ -84,13 +84,14 @@ class MainBrowseFragment : BrowseSupportFragment() {
             listOf(
                 // Ordered by usability: frequent actions first, one-time
                 // setup (QR pairing, sign out) and update toggles last
-                ActionItem(ACTION_SEARCH, "⌕", "Поиск видео", "Каналы и группы Telegram"),
-                ActionItem(ACTION_REFRESH, "↻", "Обновить", "Загрузить новые видео"),
+                ActionItem(ACTION_SEARCH, "⌕", Language.t("Search videos", "Поиск видео"), Language.t("All chats, channels and groups", "Каналы и группы Telegram")),
+                ActionItem(ACTION_REFRESH, "↻", Language.t("Refresh", "Обновить"), Language.t("Reload chats and videos", "Загрузить новые видео")),
                 sortViewAction,
-                ActionItem(ACTION_ADD_CHATS, "✚", "Добавить каналы", "Выбрать каналы и группы"),
-                ActionItem(ACTION_SUBS, "ⓒ", "Субтитры", "Язык и размер"),
-                ActionItem(ACTION_PAIR_VIA_PHONE, "◱", "Вход через телефон", "Сканировать QR-код в Telegram"),
-                ActionItem(ACTION_SIGN_OUT, "⎋", "Выйти", "Завершить сеанс Telegram"),
+                ActionItem(ACTION_LANGUAGE, "文", Language.t("Language", "Язык"), Language.t("English", "Русский")),
+                ActionItem(ACTION_ADD_CHATS, "✚", Language.t("Add chats", "Добавить каналы"), Language.t("Pin chats or groups to the library", "Выбрать каналы и группы")),
+                ActionItem(ACTION_SUBS, "ⓒ", Language.t("Subtitles", "Субтитры"), Language.t("On/off, languages and size", "Язык и размер")),
+                ActionItem(ACTION_PAIR_VIA_PHONE, "◱", Language.t("Pair via phone", "Вход через телефон"), Language.t("Scan a QR with Telegram", "Сканировать QR-код в Telegram")),
+                ActionItem(ACTION_SIGN_OUT, "⎋", Language.t("Sign out", "Выйти"), Language.t("Forget this session and start over", "Завершить сеанс Telegram")),
                 // New beta feature, appended so the established order above
                 // stays exactly: Search → … → Check updates → Beta.
             ),
@@ -109,7 +110,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                 is VideoItem -> {
                     // "Continue Watching" plays on right where you left off,
                     // like the phone app; every other card opens details
-                    if (row is ListRow && row.headerItem.name == "Continue Watching") {
+                    if (row is ListRow && row.headerItem.name == Language.t("Continue Watching", "Продолжить просмотр")) {
                         val ctx = requireContext()
                         val pos = VideoLibrary.progressOf(ctx, item.chatId, item.messageId)?.first
                             ?: 0L
@@ -156,7 +157,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                 android.graphics.Typeface.BOLD,
             )
             tv.textSize = 34f
-            tv.setTextColor(0xFFE50914.toInt())
+            tv.setTextColor(0xFF229ED9.toInt())
             tv.letterSpacing = -0.02f
         }
     }
@@ -257,6 +258,10 @@ class MainBrowseFragment : BrowseSupportFragment() {
                 // Pins changed -> fold them into the cloud backup (throttled)
                 CloudBackup.request(activity)
             }
+            ACTION_LANGUAGE -> {
+                startActivity(Intent(activity, LanguageActivity::class.java))
+                activity.finish()
+            }
             ACTION_SEARCH -> showSearchInput(activity)
             ACTION_BACKUP -> showSyncDialog(activity)
             ACTION_CHECK_UPDATES -> onUpdateCardTap(activity)
@@ -273,16 +278,16 @@ class MainBrowseFragment : BrowseSupportFragment() {
 
     private fun showSubtitlesDialog(activity: Activity) {
         val sizeIdx = Credentials.subsTextSize(activity)
-        val sizeLabels = listOf("Small", "Medium", "Large")
+        val sizeLabels = listOf(Language.t("Small", "Маленький"), Language.t("Medium", "Средний"), Language.t("Large", "Большой"))
         val items = listOf(
-            "Subtitles: ${if (Credentials.subsEnabled(activity)) "On" else "Off"}",
-            "Subtitle size: ${sizeLabels.getOrElse(sizeIdx) { sizeLabels[0] }}",
-            "Languages",
-            "Close",
+            (Language.t("Subtitles: ", "Субтитры: ") + if (Credentials.subsEnabled(activity)) Language.t("On", "Вкл.") else Language.t("Off", "Выкл.")),
+            Language.t("Subtitle size: ${sizeLabels.getOrElse(sizeIdx) { sizeLabels[0] }}", "Размер субтитров: ${sizeLabels.getOrElse(sizeIdx) { sizeLabels[0] }}"),
+            Language.t("Languages", "Языки"),
+            Language.t("Close", "Закрыть"),
         )
         activity.runOnUiThread {
             AlertDialog.Builder(activity)
-                .setTitle("Subtitles")
+                .setTitle(Language.t("Subtitles", "Субтитры"))
                 .setItems(items.toTypedArray()) { _, which ->
                     when (which) {
                         0 -> Credentials.setSubsEnabled(
@@ -311,8 +316,8 @@ class MainBrowseFragment : BrowseSupportFragment() {
      * navigable with the D-pad.
      */
     private fun showSortViewDialog(activity: Activity) {
-        val sorts = listOf("Newest first", "Oldest first", "Title A-Z", "Largest first")
-        val views = listOf("Cards (posters)", "Detailed (file list)")
+        val sorts = listOf(Language.t("Newest first", "Сначала новые"), Language.t("Oldest first", "Сначала старые"), Language.t("Title A-Z", "По названию"), Language.t("Largest first", "Сначала большие"))
+        val views = listOf(Language.t("Cards (posters)", "Карточки (постеры)"), Language.t("Detailed (file list)", "Подробный список файлов"))
         val pad = (20 * resources.displayMetrics.density).toInt()
         val container = android.widget.LinearLayout(activity).apply {
             orientation = android.widget.LinearLayout.VERTICAL
@@ -327,7 +332,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                 val active = if (option < sorts.size) option == sortSel else option - sorts.size == viewSel
                 val label = if (option < sorts.size) sorts[option] else views[option - sorts.size]
                 tv.text = if (active) "✓  $label" else "    $label"
-                tv.setTextColor(if (active) 0xFFE50914.toInt() else 0xFFEDEDED.toInt())
+                tv.setTextColor(if (active) 0xFF229ED9.toInt() else 0xFFEDEDED.toInt())
             }
         }
 
@@ -366,7 +371,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
             container.addView(tv)
         }
 
-        addSection("SORT ORDER")
+        addSection(Language.t("SORT ORDER", "СОРТИРОВКА"))
         sorts.indices.forEach { addOption(it) }
         addSection("VIEW")
         (sorts.size until sorts.size + views.size).forEach { addOption(it) }
@@ -374,9 +379,9 @@ class MainBrowseFragment : BrowseSupportFragment() {
 
         activity.runOnUiThread {
             AlertDialog.Builder(activity)
-                .setTitle("Sort & view")
+                .setTitle(Language.t("Sort & view", "Сортировка и вид"))
                 .setView(container)
-                .setPositiveButton("Done", null)
+                .setPositiveButton(Language.t("Done", "Готово"), null)
                 .show()
         }
     }
@@ -404,7 +409,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
             val sel = Credentials.appIcon(activity)
             optionViews.forEach { (tv, key) ->
                 tv.text = if (key == sel) "✓  ${themes.first { it.first == key }.second}" else "    ${themes.first { it.first == key }.second}"
-                tv.setTextColor(if (key == sel) 0xFFE50914.toInt() else 0xFFEDEDED.toInt())
+                tv.setTextColor(if (key == sel) 0xFF229ED9.toInt() else 0xFFEDEDED.toInt())
             }
         }
 
@@ -435,7 +440,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
             AlertDialog.Builder(activity)
                 .setTitle("App icon")
                 .setView(container)
-                .setPositiveButton("Done", null)
+                .setPositiveButton(Language.t("Done", "Готово"), null)
                 .show()
         }
     }
@@ -484,13 +489,13 @@ class MainBrowseFragment : BrowseSupportFragment() {
         }
     }
 
-    /** Live subtitle on the "Sort & view" card reflecting the current choice. */
+    /** Live subtitle on the Language.t("Sort & view", "Сортировка и вид") card reflecting the current choice. */
     private fun syncSortViewCard() {
         val activity = activity ?: return
-        val sorts = listOf("Newest", "Oldest", "Title A-Z", "Largest")
+        val sorts = listOf(Language.t("Newest", "Новые"), Language.t("Oldest", "Старые"), Language.t("Title A-Z", "По названию"), Language.t("Largest", "Большие"))
         val sub = sorts.getOrElse(Credentials.homeSort(activity)) { sorts[0] } +
             " • " +
-            if (Credentials.homeView(activity) == Credentials.VIEW_DETAILED) "Detailed" else "Cards"
+            if (Credentials.homeView(activity) == Credentials.VIEW_DETAILED) Language.t("Detailed", "Список") else Language.t("Cards", "Карточки")
         if (sortViewAction.sub != sub) {
             val pos = actionsAdapter.indexOf(sortViewAction)
             if (pos >= 0) {
@@ -531,7 +536,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                     arrayOf(
                         "Sync now",
                         "Automatic sync: ${if (Credentials.syncOn(activity)) "On" else "Off"}",
-                        "Close",
+                        Language.t("Close", "Закрыть"),
                     ),
                 ) { _, which ->
                     when (which) {
@@ -560,13 +565,13 @@ class MainBrowseFragment : BrowseSupportFragment() {
         }
         activity.runOnUiThread {
             AlertDialog.Builder(activity)
-                .setTitle("Subtitle languages")
-                .setMessage("Comma-separated ISO language codes, in priority order.")
+                .setTitle(Language.t("Subtitle languages", "Языки субтитров"))
+                .setMessage(Language.t("Comma-separated ISO language codes, in priority order.", "Коды языков через запятую, в порядке приоритета."))
                 .setView(input)
-                .setPositiveButton("Save") { _, _ ->
+                .setPositiveButton(Language.t("Save", "Сохранить")) { _, _ ->
                     Credentials.setSubsLanguages(activity, input.text.toString())
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(Language.t("Cancel", "Отмена"), null)
                 .show()
         }
     }
@@ -589,7 +594,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                     refreshRows()
                 }
                 .setNegativeButton("Custom key") { _, _ -> tmdbKeyInput(activity) }
-                .setNeutralButton("Cancel", null)
+                .setNeutralButton(Language.t("Cancel", "Отмена"), null)
                 .show()
         }
     }
@@ -607,12 +612,12 @@ class MainBrowseFragment : BrowseSupportFragment() {
                         "instead of the built-in one.",
                 )
                 .setView(input)
-                .setPositiveButton("Save") { _, _ ->
+                .setPositiveButton(Language.t("Save", "Сохранить")) { _, _ ->
                     Credentials.setTmdbKey(activity, input.text.toString())
                     Credentials.setTmdbDisabled(activity, false)
                     refreshRows()
                 }
-                .setNeutralButton("Back", null)
+                .setNeutralButton(Language.t("Back", "Назад"), null)
                 .show()
         }
     }
@@ -632,7 +637,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
             item.messageId,
             item.fileName.ifBlank { item.title },
         )
-        Toast.makeText(activity, "Removed from Continue Watching", Toast.LENGTH_SHORT).show()
+        Toast.makeText(activity, Language.t("Removed from Continue Watching", "Удалено из списка продолжения просмотра"), Toast.LENGTH_SHORT).show()
         forceRebuild = true
         rebuildJob?.cancel()
         rebuildJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
@@ -648,10 +653,10 @@ class MainBrowseFragment : BrowseSupportFragment() {
                 .setTitle(item.title)
                 .setItems(
                     arrayOf(
-                        "▶  Play (stream)",
-                        "⬇  Download to device",
-                        "✕  Remove from TGTV",
-                        "Cancel",
+                        Language.t("▶  Play (stream)", "▶  Смотреть"),
+                        Language.t("⬇  Download to device", "⬇  Скачать на устройство"),
+                        Language.t("✕  Remove from TGTV", "✕  Убрать из SarZen"),
+                        Language.t("Cancel", "Отмена"),
                     ),
                 ) { _, which ->
                     when (which) {
@@ -660,7 +665,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                             DownloadService.start(activity, item)
                             Toast.makeText(
                                 activity,
-                                "Downloading \"${item.title}\"...",
+                                Language.t("Downloading \"${item.title}\"...", "Загрузка \"${item.title}\"…"),
                                 Toast.LENGTH_SHORT,
                             ).show()
                         }
@@ -669,7 +674,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                             VideoLibrary.hide(activity, item.chatId, item.messageId)
                             Toast.makeText(
                                 activity,
-                                "Removed from TGTV (stays in Telegram)",
+                                Language.t("Removed from TGTV (stays in Telegram)", "Убрано из SarZen (в Telegram сохранено)"),
                                 Toast.LENGTH_SHORT,
                             ).show()
                             rebuildJob?.cancel()
@@ -733,7 +738,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
         }
         if (TdLib.authState.value !is TdApi.AuthorizationStateReady) {
             // Telegram sign-in needs a few seconds over the network; wait up to 30 s
-            status(activity, "Connecting to Telegram...")
+            status(activity, Language.t("Connecting to Telegram...", "Подключение к Telegram…"))
             if (!waitForReady()) {
                 if (!sentToLogin) {
                     sentToLogin = true
@@ -742,23 +747,23 @@ class MainBrowseFragment : BrowseSupportFragment() {
                         startActivity(Intent(activity, LoginActivity::class.java))
                     }
                 } else {
-                    status(activity, "Not connected yet - check your Telegram credentials")
+                    status(activity, Language.t("Not connected yet - check your Telegram credentials", "Нет подключения — проверьте данные Telegram"))
                 }
                 return
             }
         }
         if (loading) return
         loading = true
-        status(activity, "Loading your library...")
+        status(activity, Language.t("Loading your library...", "Загрузка библиотеки…"))
         try {
             buildRows(activity)
             // One cloud restore per process: merges the newest Saved
             // Messages backup (prefs + watchlist + progress from the phone)
             // Local library only.
         } catch (e: TdError) {
-            status(activity, "Telegram error: ${e.message}")
+            status(activity, Language.t("Telegram error: ${e.message}", "Ошибка Telegram: ${e.message}"))
         } catch (e: Exception) {
-            status(activity, "Failed to load: ${e.message}")
+            status(activity, Language.t("Failed to load: ${e.message}", "Ошибка загрузки: ${e.message}"))
         } finally {
             loading = false
         }
@@ -775,7 +780,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
         val rows = mutableListOf<VideoRow>()
         // Active search results lead the screen until cleared
         searchResults?.takeIf { it.isNotEmpty() && searchQuery != null }?.let {
-            rows.add(VideoRow(-2L, "Search: \"$searchQuery\"", it, hasMore = false))
+            rows.add(VideoRow(-2L, Language.t("Search: \"$searchQuery\"", "Поиск: \"$searchQuery\""), it, hasMore = false))
         }
         val chatRows = collectChats()
             .mapNotNull { chat ->
@@ -787,7 +792,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
         // The whole watchlist leads the screen like a Netflix "My List" row
         val saved = Watchlist.all(activity)
         if (saved.isNotEmpty()) {
-            rows.add(VideoRow(-1L, "My List", saved, hasMore = false))
+            rows.add(VideoRow(-1L, Language.t("My List", "Мой список"), saved, hasMore = false))
         }
         rows.addAll(chatRows)
         paintRows(activity, rows, emptyState = true)
@@ -822,7 +827,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
             item
         }.sortedByDescending { stamp[it] ?: 0L }.take(12)
         if (items.isEmpty()) return null
-        return VideoRow(-3L, "Continue Watching", items, hasMore = false)
+        return VideoRow(-3L, Language.t("Continue Watching", "Продолжить просмотр"), items, hasMore = false)
     }
 
     /** Pushes [rows] into the adapter on the UI thread. */
@@ -835,13 +840,13 @@ class MainBrowseFragment : BrowseSupportFragment() {
                     status(
                         activity,
                         if (isUser) {
-                            "No videos in Saved Messages yet.\n" +
-                                "On your phone, send or forward a video to \"Saved Messages\",\n" +
-                                "then press Refresh - or pin more chats: Settings -> Add chats."
+                            Language.t("No videos in Saved Messages yet.\n", "В «Избранном» пока нет видео.\n") +
+                                Language.t("On your phone, send or forward a video to \"Saved Messages\",\n", "На телефоне отправьте или перешлите видео в «Избранное»,\n") +
+                                Language.t("then press Refresh - or pin more chats: Settings -> Add chats.", "затем обновите список или добавьте каналы в настройках.")
                         } else {
-                            "Bots cannot read chat history, but what you have seen\n" +
-                                "is already saved here - forward or post a new video too.\n" +
-                                "For the full history use \"Pair via phone\" and sign in with QR."
+                            Language.t("Bots cannot read chat history, but what you have seen\n", "Боты не могут читать историю чатов, но ранее просмотренное\n") +
+                                Language.t("is already saved here - forward or post a new video too.\n", "уже сохранено здесь. Можно переслать новое видео.\n") +
+                                Language.t("For the full history use \"Pair via phone\" and sign in with QR.", "Для доступа к истории войдите через телефон по QR.")
                         },
                     )
                 }
@@ -881,7 +886,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                     rowsAdapter.add(ListRow(HeaderItem(row.title), cards))
                 }
             }
-            rowsAdapter.add(ListRow(HeaderItem("Settings"), actionsAdapter))
+            rowsAdapter.add(ListRow(HeaderItem(Language.t("Settings", "Настройки")), actionsAdapter))
         }
     }
 
@@ -895,12 +900,12 @@ class MainBrowseFragment : BrowseSupportFragment() {
         val rows = mutableListOf<VideoRow>()
         val chatRows = VideoLibrary.chatIds(context).mapNotNull { (id, title, _) ->
             val items = sortItems(VideoLibrary.chatItems(context, id))
-            if (items.isEmpty()) null else VideoRow(id, title.ifBlank { "Chat $id" }, items, hasMore = false)
+            if (items.isEmpty()) null else VideoRow(id, title.ifBlank { Language.t("Chat $id", "Чат $id") }, items, hasMore = false)
         }
         continueRow(chatRows.flatMap { it.items })?.let { rows.add(it) }
         val saved = Watchlist.all(activity)
         if (saved.isNotEmpty()) {
-            rows.add(VideoRow(-1L, "My List", saved, hasMore = false))
+            rows.add(VideoRow(-1L, Language.t("My List", "Мой список"), saved, hasMore = false))
         }
         rows.addAll(chatRows)
         return rows
@@ -1020,12 +1025,12 @@ class MainBrowseFragment : BrowseSupportFragment() {
                     TdLib.chatCache[id]
                         ?: TdApi.Chat().apply {
                             this.id = id
-                            title = storedTitles[id] ?: "Chat $id"
+                            title = storedTitles[id] ?: Language.t("Chat $id", "Чат $id")
                         }
                 }
             if (candidates.isEmpty()) {
                 activity.runOnUiThread {
-                    Toast.makeText(activity, "No chats seen yet - press Refresh first", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, Language.t("No chats seen yet - press Refresh first", "Нет доступных чатов — сначала обновите список"), Toast.LENGTH_SHORT).show()
                 }
                 return@launch
             }
@@ -1043,7 +1048,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                     setPadding(pad, pad / 2, pad, 0)
                 }
                 val search = android.widget.EditText(activity).apply {
-                    hint = "Search chats..."
+                    hint = Language.t("Search chats...", "Поиск чатов…")
                     setSingleLine()
                 }
                 val list = android.widget.ListView(activity).apply {
@@ -1073,7 +1078,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                     list.adapter = android.widget.ArrayAdapter(
                         activity,
                         android.R.layout.simple_list_item_multiple_choice,
-                        filtered.map { it.title.ifBlank { "Chat ${it.id}" } },
+                        filtered.map { it.title.ifBlank { Language.t("Chat ${it.id}", "Чат ${it.id}") } },
                     )
                     filtered.indices.forEach { i ->
                         list.setItemChecked(i, filtered[i].id.toString() in pinned)
@@ -1109,13 +1114,13 @@ class MainBrowseFragment : BrowseSupportFragment() {
                 }
 
                 AlertDialog.Builder(activity)
-                    .setTitle("Library chats")
+                    .setTitle(Language.t("Library chats", "Каналы и группы"))
                     .setView(container)
-                    .setPositiveButton("Save") { _, _ ->
+                    .setPositiveButton(Language.t("Save", "Сохранить")) { _, _ ->
                         Credentials.setLibraryChats(activity, pinned)
                         refreshRows()
                     }
-                    .setNegativeButton("Cancel", null)
+                    .setNegativeButton(Language.t("Cancel", "Отмена"), null)
                     .show()
             }
         }
@@ -1200,27 +1205,27 @@ class MainBrowseFragment : BrowseSupportFragment() {
 
     private fun showSearchInput(activity: Activity) {
         val input = android.widget.EditText(activity).apply {
-            hint = "Movie, series, channel file..."
+            hint = Language.t("Movie, series, channel file...", "Название видео или файла…")
             setSingleLine()
             setText(searchQuery)
         }
         activity.runOnUiThread {
             AlertDialog.Builder(activity)
-                .setTitle("Search all of Telegram")
+                .setTitle(Language.t("Search all of Telegram", "Поиск в Telegram"))
                 .setMessage(
-                    "Searches every chat, channel and group on this account " +
-                        "plus the local library - not just your pinned chats.",
+                    Language.t("Searches every chat, channel and group on this account ", "Поиск во всех чатах, каналах и группах аккаунта ") +
+                        Language.t("plus the local library - not just your pinned chats.", "и в локальной библиотеке, а не только в выбранных каналах."),
                 )
                 .setView(input)
-                .setPositiveButton("Search") { _, _ ->
+                .setPositiveButton(Language.t("Search", "Поиск")) { _, _ ->
                     runSearch(activity, input.text.toString())
                 }
-                .setNeutralButton("Clear") { _, _ ->
+                .setNeutralButton(Language.t("Clear", "Очистить")) { _, _ ->
                     searchResults = null
                     searchQuery = null
                     refreshRows()
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(Language.t("Cancel", "Отмена"), null)
                 .show()
         }
     }
@@ -1248,7 +1253,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                             val title = TdLib.chatCache[msg.chatId]?.title
                                 ?: runCatching {
                                     (TdLib.send(TdApi.GetChat(msg.chatId)) as? TdApi.Chat)?.title
-                                }.getOrNull() ?: "Chat"
+                                }.getOrNull() ?: Language.t("Chat", "Чат")
                             VideoMapper.mapMessage(msg, title)?.let { v ->
                                 results.putIfAbsent(v.chatId to v.messageId, v)
                             }
@@ -1263,7 +1268,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
             }
             if (searchResults?.isEmpty() == true) {
                 activity.runOnUiThread {
-                    Toast.makeText(activity, "No videos found for \"$q\"", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, Language.t("No videos found for \"$q\"", "Видео по запросу \"$q\" не найдены"), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -1425,7 +1430,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                 updateBetaCard(activity)
                 UpdateManager.check(activity, !on)
             }
-            .setNeutralButton("Cancel", null)
+            .setNeutralButton(Language.t("Cancel", "Отмена"), null)
             .show()
     }
 
@@ -1455,6 +1460,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
         const val ACTION_SORT_VIEW = 11
         const val ACTION_APP_ICON = 12
         const val ACTION_REQUESTS = 13
+        const val ACTION_LANGUAGE = 14
 
         /** Set when a Remove happens elsewhere; guarantees a row rebuild. */
         var forceRebuild = false

@@ -44,6 +44,8 @@ import java.io.File
 /** Full-screen TV player that streams the Telegram file through [TdVideoStreamDataSource]. */
 @androidx.annotation.OptIn(UnstableApi::class)
 class PlayerActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(Language.wrap(newBase))
+
 
     companion object {
         fun intent(context: Context, video: VideoItem, startMs: Long = 0L): Intent =
@@ -88,7 +90,7 @@ class PlayerActivity : AppCompatActivity() {
      *  runtime - and using it would corrupt the resume bookmark. */
     private var bestDurationMs = 0L
     private var qualityIdx = 0
-    private val qualityLabels = arrayOf("Auto", "1080p", "720p", "480p")
+    private val qualityLabels = arrayOf(Language.t("Auto", "Авто"), "1080p", "720p", "480p")
     private val qualityCaps = arrayOf(
         null,                       // Auto: no constraint
         Pair(1920, 1080),
@@ -145,15 +147,15 @@ class PlayerActivity : AppCompatActivity() {
         val exo = player ?: return
         val sizeIdx = Credentials.subsTextSize(this)
         val items = listOf(
-            "Subtitles: ${if (subsOn) "On" else "Off"}",
-            "Subtitle size: ${subsSizeLabel(sizeIdx)}",
+            (Language.t("Subtitles: ", "Субтитры: ") + if (subsOn) Language.t("On", "Вкл.") else Language.t("Off", "Выкл.")),
+            Language.t("Subtitle size: ${subsSizeLabel(sizeIdx)}", "Размер субтитров: ${subsSizeLabel(sizeIdx)}"),
             audioLabel(exo),
-            "Playback speed: ${subsSpeedPreset()}",
-            "Quality: ${qualityLabels[qualityIdx]}",
-            "Close",
+            Language.t("Playback speed: ${subsSpeedPreset()}", "Скорость: ${subsSpeedPreset()}"),
+            Language.t("Quality: ${qualityLabels[qualityIdx]}", "Качество: ${qualityLabels[qualityIdx]}"),
+            Language.t("Close", "Закрыть"),
         )
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Playback settings")
+            .setTitle(Language.t("Playback settings", "Настройки воспроизведения"))
             .setItems(items.toTypedArray()) { _, which ->
                 when (which) {
                     0 -> toggleSubtitles()
@@ -170,7 +172,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     /** Subtitle text size profiles, indices persisted in Credentials.subsTextSize. */
-    private val subsSizeLabels = listOf("Small", "Medium", "Large")
+    private val subsSizeLabels = listOf(Language.t("Small", "Маленький"), Language.t("Medium", "Средний"), Language.t("Large", "Большой"))
 
     private fun subsSizeLabel(idx: Int): String =
         subsSizeLabels.getOrElse(idx) { subsSizeLabels[0] }
@@ -191,7 +193,7 @@ class PlayerActivity : AppCompatActivity() {
         val groups = exo.currentTracks.groups
             .filter { it.type == C.TRACK_TYPE_AUDIO && it.isTrackSupported(0) }
         var idx = 0
-        var selectedName = "Auto"
+        var selectedName = Language.t("Auto", "Авто")
         for (g in groups) {
             val len = g.mediaTrackGroup?.length ?: 0
             for (i in 0 until len) {
@@ -201,13 +203,13 @@ class PlayerActivity : AppCompatActivity() {
                         f.language?.isNotBlank() == true ->
                             Languages.nameOf(f.language!!) +
                                 (if (f.label?.isNotBlank() == true) " (${f.label})" else "")
-                        else -> f.label ?: "Track ${idx + 1}"
+                        else -> f.label ?: Language.t("Track ${idx + 1}", "Дорожка ${idx + 1}")
                     }
                 }
                 idx++
             }
         }
-        return "Audio: $selectedName"
+        return Language.t("Audio: $selectedName", "Звук: $selectedName")
     }
 
     /** Cycles the user across every available audio track (incl. back to auto). */
@@ -220,7 +222,7 @@ class PlayerActivity : AppCompatActivity() {
             for (i in 0 until len) options.add(g to i)
         }
         if (options.isEmpty()) {
-            Toast.makeText(this, "No audio track options", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, Language.t("No audio track options", "Нет других звуковых дорожек"), Toast.LENGTH_SHORT).show()
             return
         }
         // options.size + 1 states: cycling ends with "Auto" back at the start
@@ -232,7 +234,7 @@ class PlayerActivity : AppCompatActivity() {
                 .buildUpon()
                 .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
                 .build()
-            Toast.makeText(this, "Audio: Auto", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, Language.t("Audio: Auto", "Звук: авто"), Toast.LENGTH_SHORT).show()
         } else {
             val (g, i) = options[next - 1]
             exo.trackSelectionParameters = exo.trackSelectionParameters
@@ -249,9 +251,9 @@ class PlayerActivity : AppCompatActivity() {
                 f.language?.isNotBlank() == true ->
                     Languages.nameOf(f.language!!) +
                         (if (f.label?.isNotBlank() == true) " (${f.label})" else "")
-                else -> f.label ?: "Track $next"
+                else -> f.label ?: Language.t("Track $next", "Дорожка $next")
             }
-            Toast.makeText(this, "Audio: $name", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, Language.t("Audio: $name", "Звук: $name"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -262,7 +264,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun cycleSpeed(exo: ExoPlayer) {
         speedIdx = (speedIdx + 1) % speedPresets.size
         exo.setPlaybackSpeed(speedPresets[speedIdx])
-        Toast.makeText(this, "Speed: ${speedPresets[speedIdx]}x", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, Language.t("Speed: ${speedPresets[speedIdx]}x", "Скорость: ${speedPresets[speedIdx]}x"), Toast.LENGTH_SHORT).show()
     }
 
     /** Turns all subtitle tracks (embedded + side-loaded) on or off. */
@@ -273,7 +275,7 @@ class PlayerActivity : AppCompatActivity() {
             .buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subsOn)
             .build()
-        Toast.makeText(this, if (subsOn) "Subtitles: on" else "Subtitles: off", Toast.LENGTH_SHORT)
+        Toast.makeText(this, if (subsOn) Language.t("Subtitles: on", "Субтитры: вкл.") else Language.t("Subtitles: off", "Субтитры: выкл."), Toast.LENGTH_SHORT)
             .show()
     }
 
@@ -298,7 +300,7 @@ class PlayerActivity : AppCompatActivity() {
             if (!anyFits) {
                 Toast.makeText(
                     this,
-                    "No ${qualityLabels[idx]} stream in this video - keeping ${qualityLabels[qualityIdx]}",
+                    Language.t("No ${qualityLabels[idx]} stream in this video - keeping ${qualityLabels[qualityIdx]}", "Нет потока ${qualityLabels[idx]} — оставлено ${qualityLabels[qualityIdx]}"),
                     Toast.LENGTH_SHORT,
                 ).show()
                 return
@@ -309,7 +311,7 @@ class PlayerActivity : AppCompatActivity() {
             if (cap == null) clearVideoSizeConstraints()
             else setMaxVideoSize(cap.first, cap.second)
         }.build()
-        Toast.makeText(this, "Quality: ${qualityLabels[idx]}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, Language.t("Quality: ${qualityLabels[idx]}", "Качество: ${qualityLabels[idx]}"), Toast.LENGTH_SHORT).show()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -327,7 +329,7 @@ class PlayerActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val (fileId, size) = withContext(Dispatchers.IO) { resolveLiveFile(currentSize) }
             if (fileId <= 0) {
-                Toast.makeText(this@PlayerActivity, "Invalid video reference", Toast.LENGTH_SHORT)
+                Toast.makeText(this@PlayerActivity, Language.t("Invalid video reference", "Недействительная ссылка на видео"), Toast.LENGTH_SHORT)
                     .show()
                 finish()
                 return@launch
@@ -662,16 +664,16 @@ class PlayerActivity : AppCompatActivity() {
             causeMsg.contains("premium", ignoreCase = true) ||
                 causeMsg.contains("too big", ignoreCase = true) ||
                 causeMsg.contains("FILE_TOO_BIG", ignoreCase = true) ->
-                "Telegram only delivers the file parts needed for streaming beyond 2 GB to Premium accounts."
+                Language.t("Telegram only delivers the file parts needed for streaming beyond 2 GB to Premium accounts.", "Для потокового воспроизведения файлов больше 2 ГБ Telegram может требовать Premium.")
             causeMsg.contains("Decoder failed", ignoreCase = true) ||
                 causeMsg.contains("codec", ignoreCase = true) ||
                 error.errorCodeName.contains("DECODING", ignoreCase = true) ->
-                "Decoder failed for this file - this device can't decode its video format. " +
-                    "It may play on other devices."
-            else -> "Press OK on this message to retry."
+                Language.t("Decoder failed for this file - this device can't decode its video format. ", "Ошибка декодера: устройство не поддерживает формат видео. ") +
+                    Language.t("It may play on other devices.", "Попробуйте на другом устройстве.")
+            else -> Language.t("Press OK on this message to retry.", "Нажмите OK для повторной попытки.")
         }
         return buildString {
-            append("Playback error: ")
+            append(Language.t("Playback error: ", "Ошибка воспроизведения: "))
             append(error.errorCodeName)
             if (causeMsg.isNotBlank()) {
                 append('\n')
@@ -691,7 +693,7 @@ class PlayerActivity : AppCompatActivity() {
         val exo = player ?: return
         val position = if (exo.playbackState == Player.STATE_IDLE) 0L else exo.currentPosition
         val errorView = findViewById<TextView>(R.id.playerError)
-        errorView.text = "Reconnecting..."
+        errorView.text = Language.t("Reconnecting...", "Повторное подключение…")
         lifecycleScope.launch {
             val (fileId, size) = withContext(Dispatchers.IO) { resolveLiveFile(currentSize) }
             player?.release()

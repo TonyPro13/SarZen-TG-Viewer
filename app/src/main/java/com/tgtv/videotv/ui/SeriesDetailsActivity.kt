@@ -41,6 +41,8 @@ import java.io.Serializable
  * phone behave the same way.
  */
 class SeriesDetailsActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(Language.wrap(newBase))
+
 
     private lateinit var series: SeriesEntry
     private val seasonMeta = HashMap<Int, List<TmdbClient.EpisodeMeta>>()
@@ -62,7 +64,7 @@ class SeriesDetailsActivity : AppCompatActivity() {
             TmdbClient.parseTitle(series.title).ifBlank { series.title }
         findViewById<TextView>(R.id.txtSeriesMeta).text = series.metaLine()
         findViewById<TextView>(R.id.txtSeriesChat).text =
-            series.episodes.map { it.chatTitle }.distinct().singleOrNull()?.let { "from $it" } ?: ""
+            series.episodes.map { it.chatTitle }.distinct().singleOrNull()?.let { Language.t("from $it", "из $it") } ?: ""
 
         renderHeart()
         findViewById<View>(R.id.btnList).setOnClickListener { toggleList() }
@@ -82,7 +84,7 @@ class SeriesDetailsActivity : AppCompatActivity() {
         renderHeart()
         Toast.makeText(
             this,
-            if (!anyListed) "Series added to My List" else "Series removed from My List",
+            if (!anyListed) Language.t("Series added to My List", "Сериал добавлен в мой список") else Language.t("Series removed from My List", "Сериал удалён из моего списка"),
             Toast.LENGTH_SHORT,
         ).show()
         CloudBackup.request(this)
@@ -90,7 +92,7 @@ class SeriesDetailsActivity : AppCompatActivity() {
 
     private fun renderHeart() {
         val listed = series.episodes.any { Watchlist.contains(this, it) }
-        findViewById<Button>(R.id.btnList).text = if (listed) "★  In My List" else "☆  My List"
+        findViewById<Button>(R.id.btnList).text = if (listed) Language.t("★  In My List", "★  В моём списке") else Language.t("☆  My List", "☆  Мой список")
         findViewById<Button>(R.id.btnList).setBackgroundResource(
             if (listed) R.drawable.bg_pill_red else R.drawable.bg_pill_dark,
         )
@@ -105,7 +107,7 @@ class SeriesDetailsActivity : AppCompatActivity() {
         lay.removeAllViews()
         for (season in series.seasons) {
             val chip = Button(this).apply {
-                text = "Season $season"
+                text = Language.t("Season $season", "Сезон $season")
                 textSize = 15f
                 isAllCaps = false
                 minWidth = 0
@@ -155,7 +157,7 @@ class SeriesDetailsActivity : AppCompatActivity() {
         val row = layoutInflater.inflate(R.layout.item_episode_row, null, false)
         row.tag = v
         val coords = TmdbClient.parseEpisodeInfo(v.fileName)
-        val badge = coords?.let { "S%02dE%02d".format(it.season, it.episode) } ?: "Episode"
+        val badge = coords?.let { "S%02dE%02d".format(it.season, it.episode) } ?: Language.t("Episode", "Эпизод")
         val fallback = TmdbClient.parseTitle(v.fileName)
             .removePrefix(series.title.trim()).trim(' ', '-', '.', '_', '·')
         row.findViewById<TextView>(R.id.txtEpTitle).text = listOfNotNull(
@@ -185,7 +187,7 @@ class SeriesDetailsActivity : AppCompatActivity() {
         row.setOnClickListener { play() }
         row.setOnLongClickListener {
             DownloadService.start(this, v)
-            Toast.makeText(this, "Downloading \"${v.fileName}\"...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, Language.t("Downloading \"${v.fileName}\"...", "Загрузка \"${v.fileName}\"…"), Toast.LENGTH_SHORT).show()
             true
         }
 

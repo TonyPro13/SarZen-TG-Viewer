@@ -39,6 +39,8 @@ import kotlin.math.max
  * overview and crew/credits info.
  */
 class DetailsActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(Language.wrap(newBase))
+
 
     private lateinit var video: VideoItem
     private var items: List<VideoItem> = emptyList()
@@ -103,7 +105,7 @@ class DetailsActivity : AppCompatActivity() {
             VideoLibrary.hide(this, video.chatId, video.messageId)
             Toast.makeText(
                 this,
-                "Removed from TGTV (stays in Telegram)",
+                Language.t("Removed from TGTV (stays in Telegram)", "Убрано из SarZen (в Telegram сохранено)"),
                 Toast.LENGTH_SHORT,
             ).show()
             MainBrowseFragment.forceRebuild = true
@@ -190,7 +192,7 @@ class DetailsActivity : AppCompatActivity() {
             }
             withContext(Dispatchers.Main) {
                 resumeMs = resume
-                btnPlay.text = if (resume > 0L) "▶ Resume" else "▶ Play"
+                btnPlay.text = if (resume > 0L) Language.t("▶ Resume", "▶ Продолжить") else Language.t("▶ Play", "▶ Смотреть")
                 btnReplay.visibility = if (resume > 0L) View.VISIBLE else View.GONE
                 btnPlay.requestFocus()
             }
@@ -300,7 +302,7 @@ class DetailsActivity : AppCompatActivity() {
             video.prettySize().ifBlank { null },
             video.prettyDuration().ifBlank { null },
             Release.describe(video.fileName).takeIf { it.isNotBlank() },
-            "from ${video.chatTitle}",
+            Language.t("from ${video.chatTitle}", "из ${video.chatTitle}"),
         )
         txtFile.text = parts.joinToString("   ·   ")
     }
@@ -332,7 +334,7 @@ class DetailsActivity : AppCompatActivity() {
                 return
             }
 
-            txtVersionsLabel.text = "Versions (${versions.size})"
+            txtVersionsLabel.text = Language.t("Versions (${versions.size})", "Версии (${versions.size})")
             versionsList.removeAllViews()
             for (v in versions) {
                 val row = Button(this).apply {
@@ -348,7 +350,7 @@ class DetailsActivity : AppCompatActivity() {
                     )
                     setTextColor(0xFFFFFFFF.toInt())
                     text = listOfNotNull(
-                        Release.quality(v.fileName) ?: "Quality unknown",
+                        Release.quality(v.fileName) ?: Language.t("Quality unknown", "Качество неизвестно"),
                         v.prettySize().ifBlank { null },
                         Release.audio(v.fileName),
                         Release.source(v.fileName),

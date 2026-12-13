@@ -19,7 +19,7 @@ class ActionPresenter : Presenter() {
         val glow = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.RECTANGLE
             cornerRadius = 12f * d
-            setStroke((3f * d).toInt(), 0xFFE50914.toInt())
+            setStroke((3f * d).toInt(), 0xFF229ED9.toInt())
         }
         v.foreground = glow
         glow.alpha = 0
@@ -30,7 +30,7 @@ class ActionPresenter : Presenter() {
                 .setDuration(150)
                 .start()
             (view.background as? android.graphics.drawable.GradientDrawable)
-                ?.setColor(if (focused) 0xFF3A3A3A.toInt() else 0xFF242424.toInt())
+                ?.setColor(if (focused) 0xFF3A3A3A.toInt() else 0xFF20252C.toInt())
             glow.alpha = if (focused) 255 else 0
         }
         return ViewHolder(v)

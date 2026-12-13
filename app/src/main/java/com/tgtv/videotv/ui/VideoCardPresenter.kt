@@ -99,7 +99,7 @@ class VideoCardPresenter : Presenter() {
             isLongClickable = true
             setMainImageDimensions(CARD_WIDTH, CARD_HEIGHT)
             // Netflix look: image sits flush above a dark info strip
-            setInfoAreaBackgroundColor(0xFF141414.toInt())
+            setInfoAreaBackgroundColor(0xFF101318.toInt())
             mainImageView.scaleType = ImageView.ScaleType.CENTER_CROP
         }
         // Noticeable selection treatment: card lifts slightly and a red glow
@@ -109,7 +109,7 @@ class VideoCardPresenter : Presenter() {
             cornerRadius = 6f * parent.context.resources.displayMetrics.density
             setStroke(
                 (3f * parent.context.resources.displayMetrics.density).toInt(),
-                0xFFE50914.toInt(),
+                0xFF229ED9.toInt(),
             )
         }
         card.foreground = glow

@@ -34,6 +34,8 @@ private const val QR_SIZE = 512
  * each gets an input pane, ported from the phone app's login flow.
  */
 class QrLoginActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(Language.wrap(newBase))
+
 
     private enum class Step { CODE, PASSWORD, PHONE }
 
@@ -96,13 +98,13 @@ class QrLoginActivity : AppCompatActivity() {
         lifecycleScope.launch {
             TdLib.authState.collect { st ->
                 when (st) {
-                    null -> status.text = "Connecting to Telegram..."
+                    null -> status.text = Language.t("Connecting to Telegram...", "Подключение к Telegram…")
                     is TdApi.AuthorizationStateWaitTdlibParameters ->
-                        status.text = "Connecting to Telegram..."
+                        status.text = Language.t("Connecting to Telegram...", "Подключение к Telegram…")
                     is TdApi.AuthorizationStateWaitPhoneNumber -> {
                         // TdLib auto-fires the QR request here (no bot token);
                         // nothing to do but keep the QR pane visible
-                        if (step == null) status.text = "Preparing QR code..."
+                        if (step == null) status.text = Language.t("Preparing QR code...", "Подготовка QR-кода…")
                     }
                     is TdApi.AuthorizationStateWaitOtherDeviceConfirmation -> {
                         // The layout already shows the scan instructions
@@ -111,27 +113,27 @@ class QrLoginActivity : AppCompatActivity() {
                     is TdApi.AuthorizationStateWaitCode ->
                         showInput(
                             Step.CODE,
-                            "Enter the login code",
-                            "Telegram sent a code to your app or SMS.\nType it with the remote.",
-                            hint = "5-digit code",
+                            Language.t("Enter the login code", "Введите код входа"),
+                            Language.t("Telegram sent a code to your app or SMS.\nType it with the remote.", "Telegram отправил код в приложение или СМС.\nВведите его с пульта."),
+                            hint = Language.t("5-digit code", "5-значный код"),
                             isPassword = false,
-                            submitLabel = "Check code",
+                            submitLabel = Language.t("Check code", "Проверить код"),
                         )
                     is TdApi.AuthorizationStateWaitPassword ->
                         showInput(
                             Step.PASSWORD,
-                            "Enter your 2FA password",
-                            "This account has two-step verification on.\nType your cloud password.",
-                            hint = "Password",
+                            Language.t("Enter your 2FA password", "Введите пароль двухэтапной проверки"),
+                            Language.t("This account has two-step verification on.\nType your cloud password.", "Включена двухэтапная проверка.\nВведите облачный пароль."),
+                            hint = Language.t("Password", "Пароль"),
                             isPassword = true,
-                            submitLabel = "Check password",
+                            submitLabel = Language.t("Check password", "Проверить пароль"),
                         )
                     is TdApi.AuthorizationStateWaitEmailAddress ->
-                        status.text = "E-mail verification needed - use phone sign-in instead"
+                        status.text = Language.t("E-mail verification needed - use phone sign-in instead", "Требуется подтверждение почты — используйте вход по номеру")
                     is TdApi.AuthorizationStateReady -> {
                         Toast.makeText(
                             this@QrLoginActivity,
-                            "Signed in - loading your chats",
+                            Language.t("Signed in - loading your chats", "Вход выполнен — загрузка чатов"),
                             Toast.LENGTH_SHORT,
                         ).show()
                         delay(700)
@@ -176,13 +178,13 @@ class QrLoginActivity : AppCompatActivity() {
         step = Step.PHONE
         inputPane.visibility = View.VISIBLE
         qrPane.visibility = View.GONE
-        inputTitle.text = "Sign in with phone number\nCountry code + number, e.g. +91 98765 43210"
+        inputTitle.text = Language.t("Sign in with phone number\nCountry code + number, e.g. +91 98765 43210", "Вход по номеру телефона\nКод страны и номер, например +7 999 123 45 67")
         status.text = ""
         inputStatus.text = ""
         inputField.setText("")
         inputField.hint = "+91 98765 43210"
         inputField.inputType = android.text.InputType.TYPE_CLASS_PHONE
-        inputSubmit.text = "Send code"
+        inputSubmit.text = Language.t("Send code", "Отправить код")
         inputField.requestFocus()
     }
 
@@ -192,29 +194,29 @@ class QrLoginActivity : AppCompatActivity() {
         when (current) {
             Step.CODE -> {
                 if (value.length < 4) {
-                    inputStatus.text = "That code looks too short"
+                    inputStatus.text = Language.t("That code looks too short", "Код слишком короткий")
                     return
                 }
-                inputStatus.text = "Checking code..."
+                inputStatus.text = Language.t("Checking code...", "Проверка кода…")
                 inputSubmit.isEnabled = false
                 TdLib.submitCode(value)
             }
             Step.PASSWORD -> {
                 if (value.isEmpty()) {
-                    inputStatus.text = "Enter your 2FA password"
+                    inputStatus.text = Language.t("Enter your 2FA password", "Введите пароль двухэтапной проверки")
                     return
                 }
-                inputStatus.text = "Checking password..."
+                inputStatus.text = Language.t("Checking password...", "Проверка пароля…")
                 inputSubmit.isEnabled = false
                 TdLib.submitPassword(value)
             }
             Step.PHONE -> {
                 val digits = value.filter { it.isDigit() }
                 if (digits.length < 6) {
-                    inputStatus.text = "Enter the number with country code, e.g. +919876543210"
+                    inputStatus.text = Language.t("Enter the number with country code, e.g. +919876543210", "Введите номер с кодом страны, например +79991234567")
                     return
                 }
-                inputStatus.text = "Requesting login code..."
+                inputStatus.text = Language.t("Requesting login code...", "Запрос кода входа…")
                 inputSubmit.isEnabled = false
                 TdLib.requestPhoneCode(digits)
             }
@@ -227,7 +229,7 @@ class QrLoginActivity : AppCompatActivity() {
         step = null
         inputPane.visibility = View.GONE
         qrPane.visibility = View.VISIBLE
-        status.text = "Preparing QR code..."
+        status.text = Language.t("Preparing QR code...", "Подготовка QR-кода…")
         if (reRequestQr) TdLib.fire(TdApi.RequestQrCodeAuthentication())
         qrView.requestFocus()
     }

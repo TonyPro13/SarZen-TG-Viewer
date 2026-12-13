@@ -44,7 +44,7 @@ class ContinueCardPresenter : Presenter() {
             cornerRadius = 6f * parent.context.resources.displayMetrics.density
             setStroke(
                 (3f * parent.context.resources.displayMetrics.density).toInt(),
-                0xFFE50914.toInt(),
+                0xFF229ED9.toInt(),
             )
         }
         view.foreground = glow
@@ -79,12 +79,12 @@ class ContinueCardPresenter : Presenter() {
         val durMs = progress?.second ?: 0L
         title.text = video.title
         when {
-            durMs > 0L && posMs >= durMs - 60_000L -> meta.text = "Almost done"
+            durMs > 0L && posMs >= durMs - 60_000L -> meta.text = Language.t("Almost done", "Почти просмотрено")
             durMs > 0L -> {
                 val minLeft = ceil((durMs - posMs) / 60_000.0).toInt()
-                meta.text = if (minLeft <= 1) "Less than a minute left" else "$minLeft min left"
+                meta.text = if (minLeft <= 1) Language.t("Less than a minute left", "Осталось меньше минуты") else Language.t("$minLeft min left", "Осталось $minLeft мин.")
             }
-            else -> meta.text = "In progress — ${video.prettyDuration()}"
+            else -> meta.text = Language.t("In progress — ${video.prettyDuration()}", "Просмотрено частично — ${video.prettyDuration()}")
         }
         if (durMs > 0L) {
             bar.progress = ((posMs * 1000L) / durMs).toInt().coerceIn(0, 1000)

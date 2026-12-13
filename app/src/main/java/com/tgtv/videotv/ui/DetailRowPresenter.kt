@@ -31,7 +31,7 @@ class DetailRowPresenter : Presenter() {
             cornerRadius = 4f * parent.context.resources.displayMetrics.density
             setStroke(
                 (3f * parent.context.resources.displayMetrics.density).toInt(),
-                0xFFE50914.toInt(),
+                0xFF229ED9.toInt(),
             )
         }
         view.foreground = glow

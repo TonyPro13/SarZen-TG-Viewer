@@ -26,7 +26,7 @@ class SeriesCardPresenter : Presenter() {
             isFocusable = true
             isFocusableInTouchMode = true
             setMainImageDimensions(300, 450)
-            setInfoAreaBackgroundColor(0xFF141414.toInt())
+            setInfoAreaBackgroundColor(0xFF101318.toInt())
             mainImageView.scaleType = ImageView.ScaleType.CENTER_CROP
         }
         val glow = android.graphics.drawable.GradientDrawable().apply {
@@ -34,7 +34,7 @@ class SeriesCardPresenter : Presenter() {
             cornerRadius = 6f * parent.context.resources.displayMetrics.density
             setStroke(
                 (3f * parent.context.resources.displayMetrics.density).toInt(),
-                0xFFE50914.toInt(),
+                0xFF229ED9.toInt(),
             )
         }
         card.foreground = glow
