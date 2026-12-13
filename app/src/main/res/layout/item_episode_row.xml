@@ -18,7 +18,7 @@
         android:id="@+id/imgStill"
         android:layout_width="170dip"
         android:layout_height="96dip"
-        android:background="#FF222222"
+        android:background="#FF20252C"
         android:contentDescription="@null"
         android:scaleType="centerCrop" />
 

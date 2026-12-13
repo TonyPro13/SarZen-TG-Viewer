@@ -30,9 +30,9 @@
         android:layout_gravity="bottom|end"
         android:layout_marginBottom="28dp"
         android:layout_marginEnd="28dp"
-        android:contentDescription="Playback settings"
+        android:contentDescription="@string/sarzen_ui_12"
         android:focusable="true"
         android:paddingHorizontal="22dp"
-        android:text="⚙ Settings"
+        android:text="@string/sarzen_ui_13"
         android:visibility="gone" />
 </FrameLayout>

@@ -24,7 +24,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="36dp"
-            android:text="Sign in to watch videos from your Telegram chats"
+            android:text="@string/sarzen_ui_1"
             android:textColor="#CCFFFFFF"
             android:textSize="16sp" />
 
@@ -60,7 +60,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Sign in as a Bot"
+                    android:text="@string/sarzen_ui_2"
                     android:textColor="@android:color/white"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -70,7 +70,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:gravity="center"
-                    android:text="Paste a token from @BotFather"
+                    android:text="@string/sarzen_ui_3"
                     android:textColor="#99FFFFFF"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -99,7 +99,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Sign in with Phone (QR)"
+                    android:text="@string/sarzen_ui_4"
                     android:textColor="@android:color/white"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -109,7 +109,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:gravity="center"
-                    android:text="Scan a code with the Telegram app - no bot needed"
+                    android:text="@string/sarzen_ui_5"
                     android:textColor="#99FFFFFF"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -186,7 +186,7 @@
                     android:layout_height="wrap_content"
                     android:layout_margin="12dp"
                     android:minWidth="160dp"
-                    android:text="Back" />
+                    android:text="@string/sarzen_ui_6" />
 
                 <Button
                     android:id="@+id/continueButton"
@@ -195,7 +195,7 @@
                     android:layout_height="wrap_content"
                     android:layout_margin="12dp"
                     android:minWidth="200dp"
-                    android:text="Continue" />
+                    android:text="@string/sarzen_ui_7" />
             </LinearLayout>
 
             <Button
@@ -205,7 +205,7 @@
                 android:layout_height="wrap_content"
                 android:layout_margin="12dp"
                 android:minWidth="320dp"
-                android:text="Type these on my phone instead"
+                android:text="@string/sarzen_ui_8"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>

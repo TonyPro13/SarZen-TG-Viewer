@@ -24,7 +24,7 @@
         android:layout_gravity="top|end"
         android:layout_margin="6dip"
         android:background="@drawable/bg_circle_red"
-        android:contentDescription="Remove from Continue Watching"
+        android:contentDescription="@string/sarzen_ui_24"
         android:focusable="true"
         android:focusableInTouchMode="true"
         android:padding="4dip"

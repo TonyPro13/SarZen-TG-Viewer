@@ -26,7 +26,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:minWidth="0dip"
-                android:text="‹  Back"
+                android:text="@string/sarzen_ui_18"
                 android:textSize="14sp"
                 android:textAllCaps="false" />
 
@@ -47,7 +47,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:minWidth="0dip"
-                android:text="☆  My List"
+                android:text="@string/sarzen_ui_19"
                 android:textAllCaps="false"
                 android:textSize="14sp" />
         </LinearLayout>
@@ -70,7 +70,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="20dip"
-                android:textColor="#FFE50914"
+                android:textColor="#FF229ED9"
                 android:textSize="15sp"
                 android:visibility="gone" />
 
@@ -98,7 +98,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dip"
-            android:text="SEASONS"
+            android:text="@string/sarzen_ui_20"
             android:textColor="#8CFFFFFF"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -122,7 +122,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="18dip"
             android:layout_marginBottom="6dip"
-            android:text="EPISODES"
+            android:text="@string/sarzen_ui_21"
             android:textColor="#8CFFFFFF"
             android:textSize="13sp"
             android:textStyle="bold" />

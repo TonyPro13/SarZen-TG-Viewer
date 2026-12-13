@@ -179,7 +179,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="USER RATING"
+                                android:text="@string/sarzen_ui_14"
                                 android:textColor="#FFCCCCCC"
                                 android:textSize="9sp"
                                 android:fontFamily="sans-serif-medium" />
@@ -196,7 +196,7 @@
                         android:background="@drawable/bg_pill_red"
                         android:paddingStart="24dp"
                         android:paddingEnd="24dp"
-                        android:text="\u25B6\u00A0Play"
+                        android:text="@string/sarzen_ui_15"
                         android:textColor="#FFFFFFFF"
                         android:textSize="15sp"
                         android:fontFamily="sans-serif-medium" />
@@ -211,7 +211,7 @@
                         android:background="@drawable/bg_pill_dark"
                         android:paddingStart="20dp"
                         android:paddingEnd="20dp"
-                        android:text="\u21BB\u00A0Play Again"
+                        android:text="@string/sarzen_ui_16"
                         android:textColor="#FFFFFFFF"
                         android:textSize="15sp"
                         android:fontFamily="sans-serif-medium"
@@ -268,7 +268,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    android:text="OverView"
+                    android:text="@string/sarzen_ui_17"
                     android:textAllCaps="true"
                     android:textColor="#FF8A8A8A"
                     android:textSize="13sp"

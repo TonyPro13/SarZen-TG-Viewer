@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SarZen TG Viewer</string>
+    <string name="api_id_hint">Telegram API ID (my.telegram.org)</string>
+    <string name="api_hash_hint">Telegram API Hash</string>
+    <string name="bot_token_hint">Токен бота (от @BotFather)</string>
+    <string name="login_button">Сохранить и войти</string>
+    <string name="login_qr_button">Вход через телефон (QR)</string>
+    <string name="qr_title">Войти в Telegram</string>
+    <string name="qr_instructions">Откройте Telegram на телефоне:\nНастройки → Устройства → Подключить устройство\nЗатем сканируйте этот код</string>
+    <string name="downloading">Загрузка</string>
+    <string name="download_complete">Загрузка завершена</string>
+    <string name="download_hint">Удерживайте карточку видео для скачивания</string>
+    <string name="add_to_watchlist">Добавить в мой список</string>
+    <string name="download_description">Скачать для просмотра без сети</string>
+    <string name="remove_description">Убрать из SarZen TG Viewer</string>
+    <string name="sarzen_ui_1">Войдите, чтобы смотреть видео из Telegram</string>
+    <string name="sarzen_ui_2">Вход через бота</string>
+    <string name="sarzen_ui_3">Введите токен от @BotFather</string>
+    <string name="sarzen_ui_4">Вход через телефон (QR)</string>
+    <string name="sarzen_ui_5">Сканируйте код в Telegram — бот не нужен</string>
+    <string name="sarzen_ui_6">Назад</string>
+    <string name="sarzen_ui_7">Продолжить</string>
+    <string name="sarzen_ui_8">Ввести данные на телефоне</string>
+    <string name="sarzen_ui_9">Войти по номеру телефона</string>
+    <string name="sarzen_ui_10">Назад</string>
+    <string name="sarzen_ui_11">Продолжить</string>
+    <string name="sarzen_ui_12">Настройки воспроизведения</string>
+    <string name="sarzen_ui_13">⚙ Настройки</string>
+    <string name="sarzen_ui_14">ОЦЕНКА</string>
+    <string name="sarzen_ui_15">▶ Смотреть</string>
+    <string name="sarzen_ui_16">↻ Сначала</string>
+    <string name="sarzen_ui_17">Описание</string>
+    <string name="sarzen_ui_18">‹  Назад</string>
+    <string name="sarzen_ui_19">☆  Мой список</string>
+    <string name="sarzen_ui_20">СЕЗОНЫ</string>
+    <string name="sarzen_ui_21">ЭПИЗОДЫ</string>
+    <string name="sarzen_ui_22">Введите на телефоне</string>
+    <string name="sarzen_ui_23">Сканируйте телефоном</string>
+    <string name="sarzen_ui_24">Убрать из продолжения просмотра</string>
+</resources>
