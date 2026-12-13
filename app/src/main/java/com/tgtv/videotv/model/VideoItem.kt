@@ -30,7 +30,17 @@ data class VideoItem(
     val fileKind: String = "",
     val videoWidth: Int = 0,
     val videoHeight: Int = 0,
+    val publishedAt: Int = 0,
 ) : Serializable {
+    fun prettyDate(): String {
+        if (publishedAt <= 0) return ""
+        return java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.ROOT)
+            .format(java.util.Date(publishedAt * 1000L))
+    }
+
+    fun previewDetails(): String = listOf(prettySize(), prettyDuration())
+        .filter { it.isNotBlank() }.joinToString(" • ")
+
     fun prettySize(): String {
         val s = fileSize.toFloat()
         return when {

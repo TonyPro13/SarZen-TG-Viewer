@@ -79,6 +79,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
         ListRowPresenter(FocusHighlight.ZOOM_FACTOR_NONE).apply { shadowEnabled = false },
     )
     private var personalAction = ActionItem(ACTION_PERSONAL_MEDIA, "▣", Language.t("Personal media", "Личные медиафайлы"), Language.t("Off", "Выключено"))
+    private var previewAction = ActionItem(ACTION_PREVIEW_DETAILS, "▤", Language.t("Video preview details", "Подробности видео в превью"), Language.t("Off", "Выключено"))
     private val actionsAdapter = ArrayObjectAdapter(ActionPresenter()).apply {
         addAll(
             0,
@@ -91,6 +92,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                 ActionItem(ACTION_LANGUAGE, "文", Language.t("Language", "Язык"), if (Language.t("en", "ru") == "ru") "Русский" else "English"),
                 ActionItem(ACTION_ADD_CHATS, "✚", Language.t("Add chats", "Добавить каналы"), Language.t("Pin chats or groups to the library", "Выбрать каналы и группы")),
                 personalAction,
+                previewAction,
                 ActionItem(ACTION_SUBS, "ⓒ", Language.t("Subtitles", "Субтитры"), Language.t("On/off, languages and size", "Язык и размер")),
                 ActionItem(ACTION_SIGN_OUT, "⎋", Language.t("Sign out", "Выйти"), Language.t("Forget this session and start over", "Завершить сеанс Telegram")),
                 // New beta feature, appended so the established order above
@@ -276,6 +278,24 @@ class MainBrowseFragment : BrowseSupportFragment() {
                         }
                         updatePersonalAction(activity)
                         refreshRows()
+                    }
+                    .setNegativeButton(Language.t("Cancel", "Отмена"), null)
+                    .show()
+            }
+            ACTION_PREVIEW_DETAILS -> {
+                val checked = booleanArrayOf(Credentials.previewDetails(activity))
+                AlertDialog.Builder(activity)
+                    .setTitle(Language.t("Video preview details", "Подробности видео в превью"))
+                    .setMultiChoiceItems(arrayOf(Language.t("Show file size and duration", "Показывать размер и продолжительность")), checked) { _, _, enabled -> checked[0] = enabled }
+                    .setPositiveButton(Language.t("Save", "Сохранить")) { _, _ ->
+                        Credentials.setPreviewDetails(activity, checked[0])
+                        updatePreviewAction(activity)
+                        // Rebind existing library without any Telegram rescan.
+                        rowsAdapter.clear()
+                        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                            val rows = quickRows(activity)
+                            paintRows(activity, rows, emptyState = true)
+                        }
                     }
                     .setNegativeButton(Language.t("Cancel", "Отмена"), null)
                     .show()
@@ -857,6 +877,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
     private fun paintRows(activity: Activity, rows: List<VideoRow>, emptyState: Boolean) {
         activity.runOnUiThread {
             updatePersonalAction(activity)
+            updatePreviewAction(activity)
             rowsAdapter.clear()
             if (rows.isEmpty()) {
                 if (emptyState) {
@@ -1022,6 +1043,17 @@ class MainBrowseFragment : BrowseSupportFragment() {
         val own = TdLib.me?.id ?: return false
         if (chatId == own) return Credentials.personalMedia(ctx)
         return chatId.toString() in Credentials.libraryChats(ctx)
+    }
+
+    private fun updatePreviewAction(activity: Activity) {
+        val sub = if (Credentials.previewDetails(activity)) Language.t("On — size and duration", "Включено — размер и время") else Language.t("Off", "Выключено")
+        if (previewAction.sub != sub) {
+            val pos = actionsAdapter.indexOf(previewAction)
+            if (pos >= 0) {
+                previewAction = previewAction.copy(sub = sub)
+                actionsAdapter.replace(pos, previewAction)
+            }
+        }
     }
 
     private fun updatePersonalAction(activity: Activity) {
@@ -1506,6 +1538,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
         const val ACTION_REQUESTS = 13
         const val ACTION_LANGUAGE = 14
         const val ACTION_PERSONAL_MEDIA = 15
+        const val ACTION_PREVIEW_DETAILS = 16
 
         /** Set when a Remove happens elsewhere; guarantees a row rebuild. */
         var forceRebuild = false

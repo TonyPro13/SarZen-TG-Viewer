@@ -53,8 +53,10 @@ class SeriesCardPresenter : Presenter() {
         val series = item as SeriesEntry
         card.tag = series
         val title = TmdbClient.parseTitle(series.title).ifBlank { series.title }
-        card.titleText = title
-        card.contentText = series.metaLine()
+        val newest = series.episodes.maxByOrNull { it.publishedAt }
+        val showDetails = com.tgtv.videotv.td.Credentials.previewDetails(card.context)
+        card.titleText = newest?.prettyDate()?.ifBlank { Language.t("Date unavailable", "Дата неизвестна") } ?: Language.t("Date unavailable", "Дата неизвестна")
+        card.contentText = if (showDetails) series.metaLine() else ""
         card.mainImage = null
 
         CoroutineScope(Dispatchers.IO).launch {
@@ -87,10 +89,6 @@ class SeriesCardPresenter : Presenter() {
             }
             withContext(Dispatchers.Main) {
                 if (card.tag != series) return@withContext
-                card.titleText = resolved
-                card.contentText = listOfNotNull(
-                    series.metaLine(),
-                ).joinToString(" • ")
                 poster?.let { card.mainImage = it.toDrawable(card.resources) }
             }
         }

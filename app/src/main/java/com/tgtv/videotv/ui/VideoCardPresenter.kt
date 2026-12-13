@@ -149,13 +149,8 @@ class VideoCardPresenter : Presenter() {
     override fun onBindViewHolder(viewHolder: ViewHolder, item: Any) {
         val card = viewHolder.view as ImageCardView
         val video = item as VideoItem
-        card.titleText = video.title
-        card.contentText = listOf(
-            video.prettySize().ifBlank { null },
-            video.prettyDuration().ifBlank { null },
-        ).filterNotNull().joinToString(" • ").ifBlank {
-            video.chatTitle
-        }
+        card.titleText = video.prettyDate().ifBlank { Language.t("Date unavailable", "Дата неизвестна") }
+        card.contentText = if (com.tgtv.videotv.td.Credentials.previewDetails(card.context)) video.previewDetails() else ""
 
         card.setOnLongClickListener { v ->
             (v.tag as? VideoItem)?.let { onLongPress?.invoke(it) }

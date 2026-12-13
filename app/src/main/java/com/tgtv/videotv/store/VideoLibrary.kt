@@ -311,6 +311,7 @@ object VideoLibrary {
                             c.getString(c.getColumnIndexOrThrow("file_kind")) ?: "",
                             videoWidth = c.getInt(c.getColumnIndexOrThrow("video_width")),
                             videoHeight = c.getInt(c.getColumnIndexOrThrow("video_height")),
+                            publishedAt = c.getInt(c.getColumnIndexOrThrow("msg_date")),
                         ),
                     )
                 }

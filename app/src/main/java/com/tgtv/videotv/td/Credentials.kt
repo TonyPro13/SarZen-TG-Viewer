@@ -180,6 +180,12 @@ object Credentials {
      * added here is shown alongside it. Bot sessions discover chats live,
      * but pinning still works and adds persistence across restarts.
      */
+    fun previewDetails(context: Context): Boolean = prefs(context).getBoolean("preview_details", false)
+
+    fun setPreviewDetails(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean("preview_details", enabled).apply()
+    }
+
     fun personalMedia(context: Context): Boolean = prefs(context).getBoolean("personal_media", false)
 
     fun setPersonalMedia(context: Context, enabled: Boolean) {

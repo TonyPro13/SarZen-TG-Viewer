@@ -75,6 +75,7 @@ object Watchlist {
         put("fileKind", v.fileKind)
         put("videoWidth", v.videoWidth)
         put("videoHeight", v.videoHeight)
+        put("publishedAt", v.publishedAt)
     }
 
     private fun decode(o: JSONObject) = runCatching {
@@ -93,6 +94,7 @@ object Watchlist {
             o.optString("fileKind"),
             o.optInt("videoWidth"),
             o.optInt("videoHeight"),
+            o.optInt("publishedAt"),
         )
     }.getOrNull()
 

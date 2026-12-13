@@ -55,14 +55,11 @@ class DetailRowPresenter : Presenter() {
             (v.tag as? VideoItem)?.let { onLongPress?.invoke(it) }
             true
         }
-        view.findViewById<TextView>(R.id.detailTitle).text =
-            video.fileName.ifBlank { video.title }
-        view.findViewById<TextView>(R.id.detailSub).text = listOf(
-            video.chatTitle.ifBlank { null },
-            video.prettySize().ifBlank { null },
-            video.prettyDuration().ifBlank { null },
-            VideoLibrary.qualityLabel(video).ifBlank { null },
-        ).filterNotNull().joinToString("  •  ")
+        view.findViewById<TextView>(R.id.detailTitle).text = video.prettyDate().ifBlank { Language.t("Date unavailable", "Дата неизвестна") }
+        val sub = view.findViewById<TextView>(R.id.detailSub)
+        val show = com.tgtv.videotv.td.Credentials.previewDetails(view.context)
+        sub.text = if (show) video.previewDetails() else ""
+        sub.visibility = if (show && sub.text.isNotBlank()) android.view.View.VISIBLE else android.view.View.GONE
     }
 
     override fun onUnbindViewHolder(viewHolder: ViewHolder) {

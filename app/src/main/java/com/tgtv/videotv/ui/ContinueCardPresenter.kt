@@ -77,21 +77,12 @@ class ContinueCardPresenter : Presenter() {
         val progress = progressProvider?.invoke(video)
         val posMs = progress?.first ?: 0L
         val durMs = progress?.second ?: 0L
-        title.text = video.title
-        when {
-            durMs > 0L && posMs >= durMs - 60_000L -> meta.text = Language.t("Almost done", "Почти просмотрено")
-            durMs > 0L -> {
-                val minLeft = ceil((durMs - posMs) / 60_000.0).toInt()
-                meta.text = if (minLeft <= 1) Language.t("Less than a minute left", "Осталось меньше минуты") else Language.t("$minLeft min left", "Осталось $minLeft мин.")
-            }
-            else -> meta.text = Language.t("In progress — ${video.prettyDuration()}", "Просмотрено частично — ${video.prettyDuration()}")
-        }
-        if (durMs > 0L) {
-            bar.progress = ((posMs * 1000L) / durMs).toInt().coerceIn(0, 1000)
-            bar.visibility = ProgressBar.VISIBLE
-        } else {
-            bar.progress = 0
-        }
+        title.text = video.prettyDate().ifBlank { Language.t("Date unavailable", "Дата неизвестна") }
+        val showDetails = com.tgtv.videotv.td.Credentials.previewDetails(card.context)
+        meta.text = if (showDetails) video.previewDetails() else ""
+        meta.visibility = if (showDetails && meta.text.isNotBlank()) android.view.View.VISIBLE else android.view.View.GONE
+        bar.visibility = if (showDetails && durMs > 0L) android.view.View.VISIBLE else android.view.View.GONE
+        bar.progress = if (durMs > 0L) ((posMs * 1000L) / durMs).toInt().coerceIn(0, 1000) else 0
 
         // Art: Telegram thumbnail first (it IS the frame where they stopped
         // watching), TMDB poster as fallback. The same lookup also upgrades
@@ -123,11 +114,6 @@ class ContinueCardPresenter : Presenter() {
                 TdLib.log("continue: NO art for '${video.title}'")
             }
             withContext(Dispatchers.Main) {
-                // "Show Name · S01 E02" beats the raw release name
-                val ep = TmdbClient.parseEpisode(video.fileName)
-                resolvedTitle?.let { t ->
-                    title.text = if (ep.isNullOrBlank()) t else "$t  ·  $ep"
-                }
                 if (poster != null && card.tag == video) {
                     art.setImageBitmap(poster)
                 }

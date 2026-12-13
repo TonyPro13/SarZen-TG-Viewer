@@ -44,6 +44,7 @@ object VideoMapper {
             v.video?.let { file ->
                 VideoItem(
                     messageId = message.id,
+                    publishedAt = message.date,
                     chatId = message.chatId,
                     chatTitle = chatTitle,
                     title = titleOf(c.caption?.text, v.fileName, "Video"),
@@ -64,6 +65,7 @@ object VideoMapper {
             vn.video?.let { file ->
                 VideoItem(
                     messageId = message.id,
+                    publishedAt = message.date,
                     chatId = message.chatId,
                     chatTitle = chatTitle,
                     title = "Video note",
@@ -84,6 +86,7 @@ object VideoMapper {
             a.animation?.let { file ->
                 VideoItem(
                     messageId = message.id,
+                    publishedAt = message.date,
                     chatId = message.chatId,
                     chatTitle = chatTitle,
                     title = titleOf(c.caption?.text, a.fileName, "Animation"),
@@ -108,6 +111,7 @@ object VideoMapper {
             } else {
                 VideoItem(
                     messageId = message.id,
+                    publishedAt = message.date,
                     chatId = message.chatId,
                     chatTitle = chatTitle,
                     title = titleOf(c.caption?.text, d.fileName, "Video"),
