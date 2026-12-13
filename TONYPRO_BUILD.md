@@ -2,6 +2,6 @@
 
 Android TV, Android 8+. ARM32 and ARM64 test APKs.
 
-For direct QR login, register an application at https://my.telegram.org/apps and set repository Actions secrets `TELEGRAM_API_ID` and `TELEGRAM_API_HASH`. No credentials should be committed to this repository. The build will embed them in the client (not resistant to reverse engineering). Without valid values the test APK presents a one-time manual API configuration fallback. Telegram user login codes and passwords are never needed in GitHub.
+Each user registers their own API ID and API Hash at https://my.telegram.org/apps and enters them once on their television. The credentials are stored in the application's private local preferences. QR authorization connects the user's own Telegram session. No shared developer API keys are read or embedded by the build. Do not send API hashes, login codes or passwords to the repository or to the developer.
 
-Run the `TonyPro TG Viewer v0.3` workflow manually after setting the secrets. The workflow also runs when its definition changes; no schedule. Existing application ID is kept for compatibility; debug signing can differ between runners.
+Run the TonyPro TG Viewer v0.3 workflow manually, or update its definition to trigger a build. No scheduled builds. The existing application ID is retained for compatibility; debug signing can differ between runners.

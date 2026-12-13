@@ -13,7 +13,7 @@ import com.tgtv.videotv.td.Credentials
 import com.tgtv.videotv.td.TdLib
 import kotlinx.coroutines.launch
 
-/** Direct QR login; manual API configuration is an unconfigured-build fallback only. */
+/** Personal API setup followed by QR login. No shared developer credentials. */
 class LoginActivity : AppCompatActivity() {
     override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(Language.wrap(newBase))
     private var starting = false
@@ -30,12 +30,16 @@ class LoginActivity : AppCompatActivity() {
         findViewById<View>(R.id.phoneButton).visibility = View.GONE
         val id = findViewById<EditText>(R.id.apiIdInput)
         val hash = findViewById<EditText>(R.id.apiHashInput)
+        hash.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         val status = findViewById<TextView>(R.id.loginStatus)
         findViewById<TextView>(R.id.hintText).text = Language.t(
-            "Developer API credentials are not included in this test build. Enter your API ID and API Hash from my.telegram.org/apps once.",
-            "В этой тестовой сборке не заданы API-данные разработчика. Один раз введите API ID и API Hash с my.telegram.org/apps."
+            "On your phone or computer, open my.telegram.org/apps. Sign in, select API development tools, and enter your personal API ID and API Hash below. You only need to do this once.",
+            "На телефоне или компьютере откройте my.telegram.org/apps. Войдите, выберите API development tools и введите ниже свои API ID и API Hash. Это нужно сделать только один раз."
         )
-        findViewById<Button>(R.id.backButton).setOnClickListener { finish() }
+        findViewById<Button>(R.id.backButton).setOnClickListener {
+            startActivity(Intent(this, LanguageActivity::class.java))
+            finish()
+        }
         findViewById<Button>(R.id.continueButton).apply {
             text = Language.t("Scan QR code", "Отсканируйте QR-код")
             isAllCaps = false

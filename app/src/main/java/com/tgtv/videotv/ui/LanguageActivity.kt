@@ -49,7 +49,11 @@ class LanguageActivity : Activity() {
             next.text = if (settings) {
                 if (selected == "ru") "Сохранить" else "Save"
             } else {
-                if (selected == "ru") "Отсканируйте QR-код" else "Scan QR code"
+                if (com.tgtv.videotv.td.Credentials.hasApi(this)) {
+                    if (selected == "ru") "Отсканируйте QR-код" else "Scan QR code"
+                } else {
+                    if (selected == "ru") "Ввести API-данные" else "Enter API credentials"
+                }
             }
         }
         en.setOnClickListener { selected = "en"; paint(); next.requestFocus() }

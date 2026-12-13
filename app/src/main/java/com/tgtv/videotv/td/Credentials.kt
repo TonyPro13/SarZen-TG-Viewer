@@ -2,7 +2,6 @@ package com.tgtv.videotv.td
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.tgtv.videotv.baked.BakedApi
 
 /** Holds one-time API credentials and the chosen login type ("bot" or "user"). */
 object Credentials {
@@ -99,18 +98,12 @@ object Credentials {
         prefs(context).edit().clear().apply()
     }
 
-    /**
-     * TDLib app credentials: compiled-in obfuscated values win, prefs (manual
-     * entry / setup.html) are the fallback. Baked values return 0/"" when
-     * unset, so un-baked builds behave exactly as before.
-     */
-    fun apiId(context: Context): Int = BakedApi.apiId().takeIf { it > 0 } ?: prefs(context).getInt(KEY_API_ID, 0)
+    /** Personal API credentials are stored locally only. */
+    fun apiId(context: Context): Int = prefs(context).getInt(KEY_API_ID, 0)
 
-    fun apiHash(context: Context): String? =
-        BakedApi.apiHash().takeIf { it.isNotBlank() } ?: prefs(context).getString(KEY_API_HASH, null)
+    fun apiHash(context: Context): String? = prefs(context).getString(KEY_API_HASH, null)
 
-    /** True when the api keys are baked at build time and no user entry is needed. */
-    fun bakedApiPresent(): Boolean = BakedApi.present
+    fun bakedApiPresent(): Boolean = false
     fun botToken(context: Context): String? = prefs(context).getString(KEY_BOT_TOKEN, null)
 
     /** Bring-your-own TMDB API key for metadata (title/year/rating); null when unset. */

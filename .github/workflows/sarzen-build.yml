@@ -28,20 +28,8 @@ jobs:
         with:
           gradle-version: '8.11.1'
           cache-disabled: true
-      - name: Compile test APKs
-        env:
-          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
-          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
-        shell: bash
+      - name: Compile test APKs (personal API only)
         run: |
-          umask 077
-          if [[ "$TELEGRAM_API_ID" =~ ^[1-9][0-9]*$ && "$TELEGRAM_API_HASH" =~ ^[0-9a-fA-F]{32}$ ]]; then
-            printf 'api_id=%s\napi_hash=%s\n' "$TELEGRAM_API_ID" "$TELEGRAM_API_HASH" > secrets.properties
-            echo "Developer API configured: direct QR login enabled."
-          else
-            echo "::warning::Developer API secrets missing or invalid; test APK will use the one-time API configuration fallback."
-          fi
-          trap 'rm -f secrets.properties' EXIT
           gradle --version
           gradle --no-daemon :app:assembleV7aDebug :app:assembleArm64Debug
       - name: Verify APKs and copy

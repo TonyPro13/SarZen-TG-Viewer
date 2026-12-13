@@ -1,6 +1,3 @@
-import java.util.Properties
-import java.security.SecureRandom
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -59,38 +56,17 @@ android {
     }
 }
 
-// ---------------------------------------------------------------------------
-// BakedApi: TDLib api_id/api_hash read at build time from an untracked secrets
-// file, XOR-obfuscated into a Kotlin object. Absent file -> stub so the project
-// still builds. Checked in order:
-//   1. <project>/secrets.properties
-//   2. <parent>/tgtv-secrets.properties   (shared by TV + phone apps)
-// Not a defence against a determined reverse engineer - no client signature is.
-// ---------------------------------------------------------------------------
+// Compatibility stub: TonyPro does not embed any developer API credentials.
 val bakedApiDir = layout.buildDirectory.dir("generated/bakedApi").get().asFile
 
 val generateBakedApi by tasks.registering {
-    val secrets = listOf(
-        rootProject.file("secrets.properties"),
-        rootProject.projectDir.parentFile?.resolve("tgtv-secrets.properties"),
-    ).firstOrNull { it?.isFile == true }
-
-    // Trim-tolerant lookup: the secrets file may carry padded key names
-    // ("open_subtitle_api " has a trailing space in the wild).
-    fun prop(name: String): String =
-        secrets?.let {
-            val p = Properties(); it.inputStream().use { s -> p.load(s) }
-            p.entries.firstOrNull { (it.key as? String)?.trim() == name }
-                ?.value?.toString()?.trim().orEmpty()
-        }.orEmpty()
-
-    val rawId = prop("api_id")
-    val rawHash = prop("api_hash")
-    val rawSubsKey = prop("open_subtitle_api")
+    val rawId = ""
+    val rawHash = ""
+    val rawSubsKey = ""
     outputs.upToDateWhen { false }
     inputs.property("apiDigest", "${rawId.hashCode()}:${rawHash.hashCode()}:$${rawSubsKey.hashCode()}")
     doLast {
-        val key = ByteArray(32).also { SecureRandom().nextBytes(it) }
+        val key = ByteArray(32)
         fun obfuscate(s: String): String {
             val src = s.toByteArray(Charsets.UTF_8)
             return src.indices.joinToString(",") { i ->
