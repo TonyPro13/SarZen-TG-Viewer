@@ -19,6 +19,12 @@ class MainActivity : FragmentActivity() {
             finish()
             return
         }
+        if (!com.tgtv.videotv.td.Credentials.hasApi(this) ||
+            com.tgtv.videotv.td.Credentials.loginMode(this) != com.tgtv.videotv.td.Credentials.MODE_USER) {
+            startActivity(android.content.Intent(this, LoginActivity::class.java))
+            finish()
+            return
+        }
         setContentView(R.layout.activity_main)
         statusView = findViewById(R.id.status)
         if (savedInstanceState == null) {

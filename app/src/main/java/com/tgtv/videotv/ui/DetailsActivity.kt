@@ -105,7 +105,7 @@ class DetailsActivity : AppCompatActivity() {
             VideoLibrary.hide(this, video.chatId, video.messageId)
             Toast.makeText(
                 this,
-                Language.t("Removed from TGTV (stays in Telegram)", "Убрано из SarZen (в Telegram сохранено)"),
+                Language.t("Removed from TonyPro (stays in Telegram)", "Убрано из TonyPro (в Telegram сохранено)"),
                 Toast.LENGTH_SHORT,
             ).show()
             MainBrowseFragment.forceRebuild = true

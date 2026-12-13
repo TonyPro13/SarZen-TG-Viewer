@@ -90,7 +90,6 @@ class MainBrowseFragment : BrowseSupportFragment() {
                 ActionItem(ACTION_LANGUAGE, "文", Language.t("Language", "Язык"), Language.t("English", "Русский")),
                 ActionItem(ACTION_ADD_CHATS, "✚", Language.t("Add chats", "Добавить каналы"), Language.t("Pin chats or groups to the library", "Выбрать каналы и группы")),
                 ActionItem(ACTION_SUBS, "ⓒ", Language.t("Subtitles", "Субтитры"), Language.t("On/off, languages and size", "Язык и размер")),
-                ActionItem(ACTION_PAIR_VIA_PHONE, "◱", Language.t("Pair via phone", "Вход через телефон"), Language.t("Scan a QR with Telegram", "Сканировать QR-код в Telegram")),
                 ActionItem(ACTION_SIGN_OUT, "⎋", Language.t("Sign out", "Выйти"), Language.t("Forget this session and start over", "Завершить сеанс Telegram")),
                 // New beta feature, appended so the established order above
                 // stays exactly: Search → … → Check updates → Beta.
@@ -103,7 +102,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
         // Cleaner full-width rows without the left rail
         headersState = HEADERS_DISABLED
         isHeadersTransitionOnBackEnabled = false
-        title = "SarZen TG Viewer"
+        title = "TonyPro TG Viewer"
         brandColor = resources.getColor(R.color.accent, null)
         setOnItemViewClickedListener { _, item, _, row ->
             when (item) {
@@ -150,7 +149,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
         // (bold red TGTV wordmark)
         view.post {
             val found = ArrayList<View>()
-            view.findViewsWithText(found, "SarZen TG Viewer", View.FIND_VIEWS_WITH_TEXT)
+            view.findViewsWithText(found, "TonyPro TG Viewer", View.FIND_VIEWS_WITH_TEXT)
             val tv = found.firstOrNull() as? android.widget.TextView ?: return@post
             tv.typeface = android.graphics.Typeface.create(
                 "sans-serif-black",
@@ -240,12 +239,16 @@ class MainBrowseFragment : BrowseSupportFragment() {
             ACTION_SIGN_OUT -> {
                 viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
                     TdLib.resetDb(activity.applicationContext)
+                    val apiId = Credentials.apiId(activity)
+                    val apiHash = Credentials.apiHash(activity).orEmpty()
                     Credentials.clear(activity)
+                    if (apiId > 0 && apiHash.isNotBlank()) Credentials.save(activity, apiId, apiHash, "", Credentials.MODE_USER)
                     activity.runOnUiThread {
                         rowsAdapter.clear()
                         sentToLogin = false
                         loading = false
                         startActivity(Intent(activity, LoginActivity::class.java))
+                        activity.finish()
                     }
                 }
             }
@@ -259,7 +262,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                 CloudBackup.request(activity)
             }
             ACTION_LANGUAGE -> {
-                startActivity(Intent(activity, LanguageActivity::class.java))
+                startActivity(Intent(activity, LanguageActivity::class.java).putExtra("change_language", true))
                 activity.finish()
             }
             ACTION_SEARCH -> showSearchInput(activity)
@@ -655,7 +658,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                     arrayOf(
                         Language.t("▶  Play (stream)", "▶  Смотреть"),
                         Language.t("⬇  Download to device", "⬇  Скачать на устройство"),
-                        Language.t("✕  Remove from TGTV", "✕  Убрать из SarZen"),
+                        Language.t("✕  Remove from TonyPro", "✕  Убрать из TonyPro"),
                         Language.t("Cancel", "Отмена"),
                     ),
                 ) { _, which ->
@@ -674,7 +677,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                             VideoLibrary.hide(activity, item.chatId, item.messageId)
                             Toast.makeText(
                                 activity,
-                                Language.t("Removed from TGTV (stays in Telegram)", "Убрано из SarZen (в Telegram сохранено)"),
+                                Language.t("Removed from TonyPro (stays in Telegram)", "Убрано из TonyPro (в Telegram сохранено)"),
                                 Toast.LENGTH_SHORT,
                             ).show()
                             rebuildJob?.cancel()

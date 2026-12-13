@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SarZen TG Viewer</string>
+    <string name="app_name">TonyPro TG Viewer</string>
     <string name="api_id_hint">Telegram API ID (my.telegram.org)</string>
     <string name="api_hash_hint">Telegram API Hash</string>
     <string name="bot_token_hint">Токен бота (от @BotFather)</string>
@@ -13,7 +13,7 @@
     <string name="download_hint">Удерживайте карточку видео для скачивания</string>
     <string name="add_to_watchlist">Добавить в мой список</string>
     <string name="download_description">Скачать для просмотра без сети</string>
-    <string name="remove_description">Убрать из SarZen TG Viewer</string>
+    <string name="remove_description">Убрать из TonyPro TG Viewer</string>
     <string name="sarzen_ui_1">Войдите, чтобы смотреть видео из Telegram</string>
     <string name="sarzen_ui_2">Вход через бота</string>
     <string name="sarzen_ui_3">Введите токен от @BotFather</string>
