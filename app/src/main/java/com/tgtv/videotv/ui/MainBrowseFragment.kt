@@ -300,10 +300,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                     .setNegativeButton(Language.t("Cancel", "Отмена"), null)
                     .show()
             }
-            ACTION_LANGUAGE -> {
-                startActivity(Intent(activity, LanguageActivity::class.java).putExtra("change_language", true))
-                activity.finish()
-            }
+            ACTION_LANGUAGE -> showLanguageDialog(activity)
             ACTION_SEARCH -> showSearchInput(activity)
             ACTION_BACKUP -> showSyncDialog(activity)
             ACTION_CHECK_UPDATES -> onUpdateCardTap(activity)
@@ -924,6 +921,11 @@ class MainBrowseFragment : BrowseSupportFragment() {
                 }
             }
             rowsAdapter.add(ListRow(HeaderItem(Language.t("Settings", "Настройки")), actionsAdapter))
+            if (activity.intent.getBooleanExtra("restore_language_settings", false)) {
+                if (emptyState) activity.intent.removeExtra("restore_language_settings")
+                val index = (0 until actionsAdapter.size()).firstOrNull { (actionsAdapter.get(it) as? ActionItem)?.id == ACTION_LANGUAGE } ?: 0
+                setSelectedPosition(rowsAdapter.size() - 1, false, ListRowPresenter.SelectItemViewHolderTask(index))
+            }
         }
     }
 
@@ -1037,6 +1039,49 @@ class MainBrowseFragment : BrowseSupportFragment() {
         val own = TdLib.me?.id ?: return false
         if (chatId == own) return Credentials.personalMedia(ctx)
         return chatId.toString() in Credentials.libraryChats(ctx)
+    }
+
+    private fun showLanguageDialog(activity: Activity) {
+        val original = Language.code(activity)
+        var selected: String? = original
+        val container = android.widget.LinearLayout(activity).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            val pad = (16 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+        }
+        val en = android.widget.CheckBox(activity).apply { text = "English" }
+        val ru = android.widget.CheckBox(activity).apply { text = "Русский" }
+        for (box in listOf(en, ru)) {
+            box.isFocusable = true
+            box.minHeight = (48 * resources.displayMetrics.density).toInt()
+            container.addView(box, android.widget.LinearLayout.LayoutParams(-1, -2))
+        }
+        val dialog = AlertDialog.Builder(activity)
+            .setTitle(Language.t("Select language", "Выберите язык"))
+            .setView(container)
+            .setNegativeButton(Language.t("Cancel", "Отмена"), null)
+            .setPositiveButton(Language.t("Save", "Сохранить")) { _, _ ->
+                val code = selected ?: return@setPositiveButton
+                if (code != original) {
+                    Language.set(activity, code)
+                    activity.intent.putExtra("restore_language_settings", true)
+                    activity.recreate()
+                }
+            }.create()
+        fun paint() {
+            en.isChecked = selected == "en"
+            ru.isChecked = selected == "ru"
+            en.isEnabled = selected == null || selected == "en"
+            ru.isEnabled = selected == null || selected == "ru"
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.isEnabled = selected != null
+        }
+        en.setOnClickListener { selected = if (selected == "en") null else "en"; paint() }
+        ru.setOnClickListener { selected = if (selected == "ru") null else "ru"; paint() }
+        dialog.setOnShowListener {
+            paint()
+            if (selected == "ru") ru.requestFocus() else en.requestFocus()
+        }
+        dialog.show()
     }
 
     private fun updatePreviewAction(activity: Activity) {
