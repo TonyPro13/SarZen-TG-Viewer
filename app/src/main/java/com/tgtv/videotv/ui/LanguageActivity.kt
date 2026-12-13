@@ -73,7 +73,7 @@ class LanguageActivity : Activity() {
         en.nextFocusDownId = ru.id
         ru.nextFocusUpId = en.id; ru.nextFocusDownId = next.id
         next.nextFocusUpId = ru.id
-        panel.addView(heading("v0.5", 13f), LinearLayout.LayoutParams(-1, dp(28)))
+        panel.addView(heading("v0.6", 13f), LinearLayout.LayoutParams(-1, dp(28)))
         setContentView(panel)
         paint()
         if (selected == "ru") ru.requestFocus() else en.requestFocus()

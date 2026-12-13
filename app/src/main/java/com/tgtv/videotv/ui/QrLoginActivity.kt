@@ -53,6 +53,9 @@ class QrLoginActivity : AppCompatActivity() {
     private lateinit var connection: TextView
     private var refreshing = false
     private var navigating = false
+    private var disconnectedSince = android.os.SystemClock.elapsedRealtime()
+    private var lastAutomaticAttempt = -60_000L
+    private var codeRendered = false
 
     /** What the input pane currently collects; null = QR pane is showing. */
     private var step: Step? = null
@@ -83,16 +86,33 @@ class QrLoginActivity : AppCompatActivity() {
         refresh.text = Language.t("Refresh QR code", "Обновить QR-код")
         phone.setOnClickListener { showPhoneStep() }
         refresh.setOnClickListener { refreshQr() }
-        refresh.isEnabled = false
+        refresh.isEnabled = true
         phone.isEnabled = false
         status.text = Language.t("Connecting to Telegram…", "Подключение к Telegram…")
         paintConnection()
         qrView.visibility = View.INVISIBLE
         lifecycleScope.launch { TdLib.connectionState.collect { paintConnection() } }
 
-        if (!TdLib.isStarted && Credentials.hasApi(this)) {
-            TdLib.start(applicationContext)
+        // Paint first, then initialize on a worker; no blank startup or
+        // main-thread exception if the transport is unavailable.
+        lifecycleScope.launch(Dispatchers.IO) {
+            if (!TdLib.isStarted && Credentials.hasApi(this@QrLoginActivity)) TdLib.start(applicationContext)
         }
+        lifecycleScope.launch {
+            while (!navigating) {
+                paintConnection()
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (step == null && !refreshing && now - lastAutomaticAttempt >= 20_000L && !invalidApi()) {
+                    lastAutomaticAttempt = now
+                    withContext(Dispatchers.IO) {
+                        if (!TdLib.isStarted) TdLib.start(applicationContext)
+                        if (TdLib.authState.value is TdApi.AuthorizationStateWaitPhoneNumber) TdLib.requestInitialQr()
+                    }
+                }
+                delay(1_000L)
+            }
+        }
+        refresh.requestFocus()
 
         inputSubmit.setOnClickListener { onSubmit() }
         inputBack.setOnClickListener { showQrPane(reRequestQr = true) }
@@ -104,6 +124,7 @@ class QrLoginActivity : AppCompatActivity() {
         lifecycleScope.launch {
             TdLib.qrLink.collect { link ->
                 if (link.isNullOrBlank()) {
+                    codeRendered = false
                     qrView.tag = null
                     qrView.setImageDrawable(null)
                     qrView.visibility = View.INVISIBLE
@@ -114,8 +135,9 @@ class QrLoginActivity : AppCompatActivity() {
                 if (bmp != null && TdLib.qrLink.value == link) {
                     qrView.tag = link
                     qrView.setImageBitmap(bmp)
-                    qrView.visibility = View.VISIBLE
-                    status.text = ""
+                    codeRendered = true
+                    paintConnection()
+                    if (!invalidApi()) status.text = ""
                     if (!refreshing) refresh.isEnabled = true
                     if (currentFocus == null && refresh.isEnabled) refresh.requestFocus()
                 }
@@ -125,7 +147,7 @@ class QrLoginActivity : AppCompatActivity() {
         lifecycleScope.launch {
             TdLib.authErrors.collect { err ->
                 if (step == null) {
-                    status.text = err
+                    status.text = if (invalidApi()) Language.t("Check your API ID and API Hash.", "Проверьте API ID и API Hash.") else if (TdLib.connectionState.value !is TdApi.ConnectionStateReady) "" else Language.t("Telegram could not complete the request. Try again.", "Telegram не смог выполнить запрос. Повторите попытку.")
                     if (!refreshing) refresh.isEnabled = true
                 } else inputStatus.text = err
             }
@@ -135,7 +157,7 @@ class QrLoginActivity : AppCompatActivity() {
             TdLib.authState.collect { st ->
                 paintConnection()
                 phone.isEnabled = st is TdApi.AuthorizationStateWaitPhoneNumber || st is TdApi.AuthorizationStateWaitOtherDeviceConfirmation
-                if (!refreshing) refresh.isEnabled = st is TdApi.AuthorizationStateWaitOtherDeviceConfirmation || st is TdApi.AuthorizationStateWaitPhoneNumber
+                if (!refreshing) refresh.isEnabled = !navigating
                 when (st) {
                     null -> status.text = Language.t("Connecting to Telegram...", "Подключение к Telegram…")
                     is TdApi.AuthorizationStateWaitTdlibParameters ->
@@ -185,15 +207,35 @@ class QrLoginActivity : AppCompatActivity() {
         }
     }
 
+    private fun invalidApi(): Boolean {
+        val error = TdLib.authProblem.value.orEmpty().lowercase()
+        return listOf("api_id_invalid", "api_hash_invalid", "api id", "api hash", "api_id", "api_hash").any { it in error }
+    }
+
     private fun paintConnection() {
+        val now = android.os.SystemClock.elapsedRealtime()
         val online = TdLib.connectionState.value is TdApi.ConnectionStateReady
-        val waiting = TdLib.connectionState.value is TdApi.ConnectionStateWaitingForNetwork
+        if (online) disconnectedSince = now
+        val offline = !online && (TdLib.connectionState.value is TdApi.ConnectionStateWaitingForNetwork || now - disconnectedSince >= 12_000L)
+        val invalid = invalidApi()
+        val initError = TdLib.authProblem.value.orEmpty().contains("initialization failed", true) ||
+            TdLib.authProblem.value.orEmpty().contains("native library", true)
+        val unavailable = offline || invalid || initError
         connection.text = when {
+            invalid -> Language.t("● Invalid API credentials", "● Проверьте API ID и API Hash")
+            initError -> Language.t("● Telegram client initialization failed", "● Не удалось запустить клиент Telegram")
             online -> Language.t("● Connected to Telegram", "● Подключено к Telegram")
-            waiting -> Language.t("● No network connection", "● Нет подключения к сети")
+            offline -> Language.t("● No connection to Telegram", "● Отсутствует подключение к Telegram")
             else -> Language.t("● Connecting to Telegram…", "● Подключение к Telegram…")
         }
-        connection.setTextColor(if (online) 0xFF35B96B.toInt() else if (waiting) 0xFFEF7777.toInt() else 0xFFFFC45B.toInt())
+        connection.setTextColor(if (unavailable) 0xFFEF7777.toInt() else if (online) 0xFF35B96B.toInt() else 0xFFFFC45B.toInt())
+        qrView.visibility = if (online && codeRendered && !invalid && TdLib.authState.value is TdApi.AuthorizationStateWaitOtherDeviceConfirmation) View.VISIBLE else View.INVISIBLE
+        refresh.text = if (online && codeRendered && !invalid) Language.t("Refresh QR code", "Обновить QR-код") else Language.t("Retry connection", "Повторить подключение")
+        if (step == null && !refreshing && !navigating) {
+            if (offline) status.text = Language.t("Check your internet connection and VPN if needed.", "Проверьте интернет-соединение и VPN, если он необходим.")
+            else if (invalid) status.text = Language.t("Check your API ID and API Hash.", "Проверьте API ID и API Hash.")
+            else if (online && codeRendered) status.text = ""
+        }
     }
 
     private fun refreshQr() {
@@ -204,8 +246,10 @@ class QrLoginActivity : AppCompatActivity() {
         status.text = Language.t("Refreshing QR code…", "Обновление QR-кода…")
         lifecycleScope.launch {
             try {
-                if (!TdLib.isStarted) TdLib.start(applicationContext)
-                val requested = TdLib.refreshPendingQr(applicationContext)
+                withContext(Dispatchers.IO) {
+                    if (!TdLib.isStarted) TdLib.start(applicationContext)
+                    TdLib.refreshPendingQr(applicationContext)
+                }
                 val updated = kotlinx.coroutines.withTimeoutOrNull(18_000L) {
                     while (TdLib.authState.value !is TdApi.AuthorizationStateReady &&
                         (TdLib.qrLink.value.isNullOrBlank() || TdLib.qrLink.value == previous)) delay(200)
@@ -213,7 +257,8 @@ class QrLoginActivity : AppCompatActivity() {
                 } ?: false
                 if (!updated) status.text = Language.t("No new code yet. Try again or wait for automatic refresh.", "Новый код пока не получен. Повторите попытку или дождитесь автоматического обновления.")
                 else status.text = ""
-            } catch (e: Exception) {
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) {
                 status.text = Language.t("Could not refresh QR. Try again.", "Не удалось обновить QR-код. Повторите попытку.")
             } finally {
                 refreshing = false
@@ -223,6 +268,7 @@ class QrLoginActivity : AppCompatActivity() {
                     finish()
                 } else {
                     refresh.isEnabled = true
+                    paintConnection()
                     refresh.requestFocus()
                 }
             }

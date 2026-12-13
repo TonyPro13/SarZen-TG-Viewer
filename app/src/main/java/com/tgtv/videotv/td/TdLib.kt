@@ -158,6 +158,14 @@ object TdLib {
     private val _connectionState = MutableStateFlow<TdApi.ConnectionState?>(null)
     val connectionState: StateFlow<TdApi.ConnectionState?> = _connectionState.asStateFlow()
     private val qrRefreshMutex = Mutex()
+    private var lastQrRequestAt = -60_000L
+    private val _authProblem = MutableStateFlow<String?>(null)
+    val authProblem: StateFlow<String?> = _authProblem.asStateFlow()
+
+    private fun reportAuthProblem(message: String) {
+        _authProblem.value = message
+        _authErrors.tryEmit(message)
+    }
 
     private val _authErrors = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val authErrors = _authErrors.asSharedFlow()
@@ -259,7 +267,15 @@ object TdLib {
         // mixing two auth streams into the same observables.
         synchronized(this) {
             if (client != null) return
-            startInternal(context)
+            try {
+                startInternal(context)
+            } catch (e: Exception) {
+                reportAuthProblem("Telegram initialization failed")
+                Log.e(TAG, "Telegram initialization failed", e)
+            } catch (e: LinkageError) {
+                reportAuthProblem("Telegram native library unavailable")
+                Log.e(TAG, "Telegram native library unavailable", e)
+            }
         }
     }
 
@@ -272,7 +288,9 @@ object TdLib {
         // a later reset would silently swallow it (login would hang forever).
         _authState.value = null
         _connectionState.value = null
+        _authProblem.value = null
         _qrLink.value = null
+        lastQrRequestAt = -60_000L
         chatCache.clear()
         authJob?.cancel()
         sentParameters = false
@@ -286,6 +304,7 @@ object TdLib {
         } catch (t: Throwable) {
             // UnsatisfiedLinkError etc: leave UI usable, send() will surface the failure
             Log.e(TAG, "TDLib client creation failed", t)
+            reportAuthProblem("Telegram client initialization failed")
             return
         }
         client?.send(TdApi.SetLogVerbosityLevel(1), null)
@@ -299,16 +318,16 @@ object TdLib {
                 when (st) {
                     is TdApi.AuthorizationStateWaitTdlibParameters -> if (!sentParameters) {
                         sentParameters = true
-                        setTdlibParametersBlocking(context)
+                        try { setTdlibParametersBlocking(context) } catch (e: Exception) {
+                            reportAuthProblem("Telegram initialization failed")
+                            Log.e(TAG, "TDLib parameters failed", e)
+                        }
                     }
                     is TdApi.AuthorizationStateWaitPhoneNumber -> {
                         val tok = Credentials.botToken(context).orEmpty()
                         if (tok.isBlank()) {
                             // No bot token: fall back to QR ("link desktop device") login
-                            runCatching { send(TdApi.RequestQrCodeAuthentication()) }
-                                .onFailure { error ->
-                                    _authErrors.tryEmit("QR login failed to start: ${error.message}")
-                                }
+                            requestInitialQr()
                         } else {
                             // Bots authorize with a token straight from this state
                             runCatching { send(TdApi.CheckAuthenticationBotToken(tok)) }
@@ -384,6 +403,25 @@ object TdLib {
         }
     }
 
+    private suspend fun requestInitialQrLocked(): Boolean {
+        if (_authState.value !is TdApi.AuthorizationStateWaitPhoneNumber) return false
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastQrRequestAt < 12_000L) return false
+        lastQrRequestAt = now
+        return try {
+            kotlinx.coroutines.withTimeoutOrNull(12_000L) {
+                send(TdApi.RequestQrCodeAuthentication())
+                true
+            } ?: false
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: Exception) {
+            reportAuthProblem(e.message ?: "QR request failed")
+            false
+        }
+    }
+
+    suspend fun requestInitialQr(): Boolean = qrRefreshMutex.withLock { requestInitialQrLocked() }
+
     /**
      * A pending QR cannot be re-requested in WaitOtherDeviceConfirmation.
      * Close the pending client, await its Closed event, and create a fresh
@@ -393,10 +431,9 @@ object TdLib {
         val state = _authState.value
         if (state is TdApi.AuthorizationStateReady) return@withLock false
         if (state is TdApi.AuthorizationStateWaitPhoneNumber) {
-            send(TdApi.RequestQrCodeAuthentication())
-            return@withLock true
+            return@withLock requestInitialQrLocked()
         }
-        if (state !is TdApi.AuthorizationStateWaitOtherDeviceConfirmation) return@withLock false
+        if (state !is TdApi.AuthorizationStateWaitOtherDeviceConfirmation || _connectionState.value !is TdApi.ConnectionStateReady) return@withLock false
         val old = client ?: return@withLock false
         val completed = kotlinx.coroutines.CompletableDeferred<Unit>()
         val authorized = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -419,14 +456,8 @@ object TdLib {
                 val closed = kotlinx.coroutines.withTimeoutOrNull(12_000L) { completed.await(); true } ?: false
                 if (!closed) return@withContext false
                 synchronized(this@TdLib) { if (client === old) client = null }
-                if (!authorized.get()) {
-                    // Only the unconfirmed login DB is discarded. Local
-                    // preferences and the library/media files stay intact.
-                    File(context.filesDir, "tdlib").deleteRecursively()
-                    latestFiles.clear()
-                    liveMessages.clear()
-                    me = null
-                }
+                // Reopen the existing database; never erase credentials or a
+                // session while a confirmation from another device may be racing.
                 start(context.applicationContext)
                 !authorized.get()
             } finally {
@@ -460,13 +491,13 @@ object TdLib {
                 if (deliberateClose || client == null) return@launch
                 if (closedRestarts >= 3) {
                     Log.e(TAG, "TDLib closed $closedRestarts times - giving up, restart the app")
-                    _authErrors.tryEmit("Telegram connection lost - restart TGTV")
+                    reportAuthProblem("Telegram connection lost")
                     return@launch
                 }
                 closedRestarts++
                 Log.i(TAG, "TDLib client closed - restarting (attempt $closedRestarts)")
                 client = null
-                appContext?.let { startInternal(it) }
+                appContext?.let { start(it) }
             }
         }
     }
@@ -478,11 +509,15 @@ object TdLib {
                 _authState.value = st
                 when (st) {
                     is TdApi.AuthorizationStateWaitOtherDeviceConfirmation ->
-                        _qrLink.value = st.link
+                        { _authProblem.value = null; _qrLink.value = st.link }
                     is TdApi.AuthorizationStateReady ->
                         _qrLink.value = null
                     is TdApi.AuthorizationStateWaitPhoneNumber -> _qrLink.value = null
-                    is TdApi.AuthorizationStateClosed -> onClientClosed()
+                    is TdApi.AuthorizationStateClosed -> {
+                        _qrLink.value = null
+                        _connectionState.value = null
+                        onClientClosed()
+                    }
                     else -> Unit
                 }
             }
@@ -519,11 +554,11 @@ object TdLib {
             true, true, true, false,    // file / chat info / message databases
             Credentials.apiId(context),
             Credentials.apiHash(context).orEmpty(),
-            "en-US", "TonyPro TG Viewer", "Android TV", "0.4",
+            "en-US", "TonyPro TG Viewer", "Android TV", "0.6",
         )
         client?.send(p) { result ->
             if (result is TdApi.Error) {
-                _authErrors.tryEmit("TDLib init failed: ${result.message}")
+                reportAuthProblem("TDLib init failed: ${result.message}")
             }
         }
     }
