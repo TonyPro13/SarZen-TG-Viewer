@@ -1,0 +1,42 @@
+name: SarZen TG Viewer v0.1
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/sarzen-build.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Compile test APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleV7aDebug :app:assembleArm64Debug
+      - name: Verify APKs and copy
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/v7a/debug/*.apk dist/SarZen-TG-Viewer-v0.1-arm32.apk
+          cp app/build/outputs/apk/arm64/debug/*.apk dist/SarZen-TG-Viewer-v0.1-arm64.apk
+          for apk in dist/*.apk; do
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
+            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | head -15
+          done
+          ls -lh dist
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SarZen-TG-Viewer-v0.1
+          path: dist/
+          if-no-files-found: error
