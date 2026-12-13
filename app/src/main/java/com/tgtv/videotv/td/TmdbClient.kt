@@ -254,6 +254,7 @@ object TmdbClient {
         parseEpisodeInfo(fileName)?.let { "S%02d E%02d".format(it.season, it.episode) }
 
     suspend fun lookup(context: Context, fileName: String): Info? {
+        if (!enabled(context)) return null
         ensureDisk(context)
         val apiKey = apiKey(context)
         val query = parseTitle(fileName)
