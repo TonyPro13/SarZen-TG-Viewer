@@ -11,12 +11,12 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.tgtv.videotv"
+        applicationId = "ru.sarzen.tgviewer"
         // Keep 26: TDLib (io.github.tdlib-android) declares minSdk 26; MiBox4 ships Android 9
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.4"
+        versionCode = 1
+        versionName = "0.1"
     }
 
     flavorDimensions += "abi"
@@ -27,6 +27,10 @@ android {
             ndk {
                 abiFilters.add("armeabi-v7a")
             }
+        }
+        create("arm64") {
+            dimension = "abi"
+            ndk { abiFilters.add("arm64-v8a") }
         }
         // All 4 TDLib ABIs: emulators and true arm64 devices
         create("universal") {
