@@ -19,13 +19,14 @@
     <application
         android:name=".App"
         android:allowBackup="false"
-        android:banner="@drawable/tv_banner"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher"
+        android:banner="@drawable/tonypro_banner"
+        android:icon="@drawable/tonypro_icon"
+        android:roundIcon="@drawable/tonypro_icon"
         android:label="@string/app_name"
         android:theme="@style/Theme.TgVideoTv">
         <activity
             android:name=".ui.MainActivity"
+            android:banner="@drawable/tonypro_banner"
             android:exported="true"
             android:theme="@style/Theme.TgVideoTv.Leanback" />
         <!-- Launcher entry points: exactly one alias is enabled at a time
@@ -35,7 +36,8 @@
             android:name=".IconCrt"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@drawable/tonypro_icon"
+            android:banner="@drawable/tonypro_banner"
             android:targetActivity=".ui.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -47,7 +49,8 @@
             android:name=".IconNoir"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_noir"
+            android:icon="@drawable/tonypro_icon"
+            android:banner="@drawable/tonypro_banner"
             android:targetActivity=".ui.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -59,7 +62,8 @@
             android:name=".IconCyberpunk"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_cyberpunk"
+            android:icon="@drawable/tonypro_icon"
+            android:banner="@drawable/tonypro_banner"
             android:targetActivity=".ui.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
