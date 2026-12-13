@@ -76,7 +76,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
         ActionItem(ACTION_APP_ICON, "◉", "App icon", "CRT")
 
     private val rowsAdapter = ArrayObjectAdapter(
-        ListRowPresenter(FocusHighlight.ZOOM_FACTOR_MEDIUM).apply { shadowEnabled = false },
+        ListRowPresenter(FocusHighlight.ZOOM_FACTOR_NONE).apply { shadowEnabled = false },
     )
     private val actionsAdapter = ArrayObjectAdapter(ActionPresenter()).apply {
         addAll(
@@ -88,17 +88,11 @@ class MainBrowseFragment : BrowseSupportFragment() {
                 ActionItem(ACTION_REFRESH, "↻", "Refresh", "Reload chats and videos"),
                 sortViewAction,
                 ActionItem(ACTION_ADD_CHATS, "✚", "Add chats", "Pin chats or groups to the library"),
-                syncAction,
                 ActionItem(ACTION_SUBS, "ⓒ", "Subtitles", "On/off, languages and size"),
-                ActionItem(ACTION_TMDB, "★", "TMDB metadata", "Real titles, years and ratings on the cards"),
-                iconAction,
                 ActionItem(ACTION_PAIR_VIA_PHONE, "◱", "Pair via phone", "Scan a QR with Telegram"),
                 ActionItem(ACTION_SIGN_OUT, "⎋", "Sign out", "Forget this session and start over"),
-                updateAction,
-                betaAction,
                 // New beta feature, appended so the established order above
                 // stays exactly: Search → … → Check updates → Beta.
-                ActionItem(ACTION_REQUESTS, "◈", "Movie requests", "Ask a bot for a movie · beta"),
             ),
         )
     }
@@ -108,7 +102,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
         // Cleaner full-width rows without the left rail
         headersState = HEADERS_DISABLED
         isHeadersTransitionOnBackEnabled = false
-        title = "TGTV"
+        title = "SarZen TG Viewer"
         brandColor = resources.getColor(R.color.accent, null)
         setOnItemViewClickedListener { _, item, _, row ->
             when (item) {
@@ -149,23 +143,13 @@ class MainBrowseFragment : BrowseSupportFragment() {
         syncAppIconCard()
         // App updates reset enabled components to the manifest defaults;
         // re-apply the stored icon choice so launcher and card agree
-        activity?.let { runCatching { applyLauncherIcon(it, Credentials.appIcon(it)) } }
-        observeUpdates()
-        // Silent update check (like the phone app): once per process, a few
-        // seconds after launch so the library paints first; a new version
-        // gets the same offer dialog a manual check shows.
-        if (!autoUpdateChecked) {
-            autoUpdateChecked = true
-            viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-                delay(4_000)
-                context?.let { UpdateManager.check(it) }
-            }
-        }
+        // Fixed launcher entry for SarZen.
+        // SarZen: no upstream update checks.
         // The leanback title is an inflating TextView; find it and brand it
         // (bold red TGTV wordmark)
         view.post {
             val found = ArrayList<View>()
-            view.findViewsWithText(found, "TGTV", View.FIND_VIEWS_WITH_TEXT)
+            view.findViewsWithText(found, "SarZen TG Viewer", View.FIND_VIEWS_WITH_TEXT)
             val tv = found.firstOrNull() as? android.widget.TextView ?: return@post
             tv.typeface = android.graphics.Typeface.create(
                 "sans-serif-black",
@@ -189,7 +173,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
             val context = context
             // Remote progress bookmark from the other device -> merge + repaint
             val isBookmark = context != null &&
-                ProgressSync.observeMessage(context, message.chatId, message)
+                false
             when {
                 isBookmark -> {
                     rebuildJob?.cancel()
@@ -705,7 +689,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
         super.onResume()
         // If the user just granted "Install unknown apps" for us, the pending
         // installer launches right away (phone-app behavior)
-        UpdateManager.resumeInstall(requireContext())
+        // Upstream APK installation disabled.
         viewLifecycleOwner.lifecycleScope.launch {
             TdLib.authErrors.collect { message -> activity?.let { status(it, message) } }
         }
@@ -771,10 +755,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
             buildRows(activity)
             // One cloud restore per process: merges the newest Saved
             // Messages backup (prefs + watchlist + progress from the phone)
-            if (!cloudRestored) {
-                cloudRestored = true
-                CloudBackup.restore(activity)
-            }
+            // Local library only.
         } catch (e: TdError) {
             status(activity, "Telegram error: ${e.message}")
         } catch (e: Exception) {
@@ -1161,7 +1142,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                 hist.messages?.forEach {
                     // Sync bookmarks from the other device merge into the
                     // local store here; they are never shown as videos
-                    if (ProgressSync.observeMessage(context, chat.id, it)) return@forEach
+                    // No remote progress import.
                     VideoMapper.mapMessage(it, chat.title)?.let { v -> found.add(it to v) }
                 }
             }
