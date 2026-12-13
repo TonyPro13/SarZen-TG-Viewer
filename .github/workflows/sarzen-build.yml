@@ -23,10 +23,14 @@ jobs:
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
           "$SDKMANAGER" 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
       - name: Compile test APKs
         run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleV7aDebug :app:assembleArm64Debug
+          gradle --version
+          gradle --no-daemon :app:assembleV7aDebug :app:assembleArm64Debug
       - name: Verify APKs and copy
         run: |
           mkdir -p dist
@@ -34,7 +38,7 @@ jobs:
           cp app/build/outputs/apk/arm64/debug/*.apk dist/SarZen-TG-Viewer-v0.1-arm64.apk
           for apk in dist/*.apk; do
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
-            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | head -15
+            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | sed -n '1,15p'
           done
           ls -lh dist
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
