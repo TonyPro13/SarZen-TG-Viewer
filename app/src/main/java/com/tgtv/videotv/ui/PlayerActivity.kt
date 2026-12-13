@@ -147,7 +147,6 @@ class PlayerActivity : AppCompatActivity() {
         val items = listOf(
             "Subtitles: ${if (subsOn) "On" else "Off"}",
             "Subtitle size: ${subsSizeLabel(sizeIdx)}",
-            "Add subtitles (OpenSubtitles)",
             audioLabel(exo),
             "Playback speed: ${subsSpeedPreset()}",
             "Quality: ${qualityLabels[qualityIdx]}",
@@ -159,10 +158,9 @@ class PlayerActivity : AppCompatActivity() {
                 when (which) {
                     0 -> toggleSubtitles()
                     1 -> applySubtitleSize((sizeIdx + 1) % subsSizeLabels.size)
-                    2 -> fetchSubtitlesManually()
-                    3 -> cycleAudioTrack(exo)
-                    4 -> cycleSpeed(exo)
-                    5 -> applyQuality((qualityIdx + 1) % qualityLabels.size)
+                    2 -> cycleAudioTrack(exo)
+                    3 -> cycleSpeed(exo)
+                    4 -> applyQuality((qualityIdx + 1) % qualityLabels.size)
                     else -> return@setItems
                 }
                 // Refresh list to show new state for the next selection
@@ -456,17 +454,17 @@ class PlayerActivity : AppCompatActivity() {
             cuesView = sub
         }
 
-        // YouTube-style time-based buffering: start play as soon as ~2s is
-        // buffered, then keep looking ahead up to 5 minutes of video.
+        // SarZen: bounded forward buffering and no retained back buffer.
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                /* minBufferMs = */ 60_000,
-                /* maxBufferMs = */ 300_000,
-                /* bufferForPlaybackMs = */ 2_000,
-                /* bufferForPlaybackAfterRebufferMs = */ 4_000,
+                /* minBufferMs = */ 15_000,
+                /* maxBufferMs = */ 60_000,
+                /* bufferForPlaybackMs = */ 5_000,
+                /* bufferForPlaybackAfterRebufferMs = */ 8_000,
             )
-            .setBackBuffer(60_000, false)
-            .setPrioritizeTimeOverSizeThresholds(true)
+            .setBackBuffer(0, false)
+            .setTargetBufferBytes(32 * 1024 * 1024)
+            .setPrioritizeTimeOverSizeThresholds(false)
             .build()
 
         // Try every available decoder when the preferred one fails to
@@ -525,7 +523,7 @@ class PlayerActivity : AppCompatActivity() {
                     }
 
                     override fun onTracksChanged(tracks: Tracks) {
-                        maybeFetchExternalSubtitles(tracks)
+                        // SarZen: no external subtitle requests.
                     }
 
                     override fun onCues(cues: List<Cue>) {
@@ -760,10 +758,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         // Cross-device sync: bookmark reply in Saved Messages (tombstone on
         // clear), picked up by the phone app's next scan. Fire-and-forget.
-        val syncedPos = if (forceClear || (pos < 10_000L && startPosMs == 0L)) 0L else pos
-        ProgressSync.sync(chatId, msgId, syncedPos, dur)
-        // Fold the new position into the cloud backup snapshot (throttled)
-        if (chatId != 0L && msgId != 0L) CloudBackup.request(ctx)
+        // SarZen keeps playback progress on this device only.
         TdLib.log("progress: chat=$chatId msg=$msgId pos=$pos dur=$dur clear=$forceClear")
     }
 
