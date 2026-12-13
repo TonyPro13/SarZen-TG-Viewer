@@ -437,7 +437,7 @@ object TdLib {
                 val ctx = appContext
                 val id = o.message.chatId
                 val own = me?.id
-                val allowed = ctx != null && (if (own != null && id == own) Credentials.personalMedia(ctx)
+                val allowed = ctx != null && own != null && (if (id == own) Credentials.personalMedia(ctx)
                     else id.toString() in Credentials.libraryChats(ctx))
                 if (allowed) {
                     val messages = liveMessages.getOrPut(id) { CopyOnWriteArrayList() }

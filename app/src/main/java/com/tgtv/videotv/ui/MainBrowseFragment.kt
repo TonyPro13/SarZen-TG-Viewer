@@ -956,13 +956,10 @@ class MainBrowseFragment : BrowseSupportFragment() {
         // Trust the live session type (GetMe) - the login-mode pref can be
         // stale after pairing via phone QR without passing LoginActivity
         val isUser = TdLib.ensureMe()
+        // Fail closed until the account identity is known: never scan every
+        // chat on an account just because GetMe has not resolved yet.
+        if (!isUser) return emptyList()
         if (isUser) {
-            // Phone/QR user sessions can see the entire account, which is
-            // overwhelming (and privacy-hostile) on a shared TV. Pin the
-            // library to Saved Messages by default - the one chat that
-            // exists precisely for this "send it to my TV" use. The Saved
-            // Messages chat id IS the user's own id; ownChat() waits out
-            // the fresh-login race where GetChat still says "not found".
             val ctx = context ?: return emptyList()
             val savedId = TdLib.me?.id ?: return emptyList()
             val chats = mutableListOf<TdApi.Chat>()
@@ -1022,8 +1019,8 @@ class MainBrowseFragment : BrowseSupportFragment() {
     }
 
     private fun isLibraryChat(ctx: android.content.Context, chatId: Long): Boolean {
-        val own = TdLib.me?.id
-        if (own != null && chatId == own) return Credentials.personalMedia(ctx)
+        val own = TdLib.me?.id ?: return false
+        if (chatId == own) return Credentials.personalMedia(ctx)
         return chatId.toString() in Credentials.libraryChats(ctx)
     }
 
