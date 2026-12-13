@@ -3,20 +3,20 @@
     <item android:state_focused="true">
         <shape android:shape="rectangle">
             <corners android:radius="24dp" />
-            <solid android:color="#FF222222" />
+            <solid android:color="#FF20252C" />
             <stroke android:width="3dp" android:color="#FFFFFFFF" />
         </shape>
     </item>
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
             <corners android:radius="24dp" />
-            <solid android:color="#FF333333" />
+            <solid android:color="#FF2C333D" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="24dp" />
-            <solid android:color="#FF222222" />
+            <solid android:color="#FF20252C" />
         </shape>
     </item>
 </selector>

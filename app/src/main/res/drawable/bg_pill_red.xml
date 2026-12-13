@@ -5,22 +5,22 @@
             <item>
                 <shape android:shape="rectangle">
                     <corners android:radius="28dp" />
-                    <solid android:color="#FFE50914" />
-                    <stroke android:width="7dp" android:color="#22E50914" />
+                    <solid android:color="#FF229ED9" />
+                    <stroke android:width="7dp" android:color="#22229ED9" />
                 </shape>
             </item>
             <item>
                 <shape android:shape="rectangle">
                     <corners android:radius="28dp" />
-                    <solid android:color="#FFE50914" />
-                    <stroke android:width="5dp" android:color="#66E50914" />
+                    <solid android:color="#FF229ED9" />
+                    <stroke android:width="5dp" android:color="#66229ED9" />
                 </shape>
             </item>
             <item>
                 <shape android:shape="rectangle">
                     <corners android:radius="28dp" />
-                    <solid android:color="#FFE50914" />
-                    <stroke android:width="2dp" android:color="#FF801219" />
+                    <solid android:color="#FF229ED9" />
+                    <stroke android:width="2dp" android:color="#FF163448" />
                 </shape>
             </item>
         </layer-list>
@@ -28,13 +28,13 @@
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
             <corners android:radius="28dp" />
-            <solid android:color="#FFC40915" />
+            <solid android:color="#FF197FAF" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="28dp" />
-            <solid android:color="#FFE50914" />
+            <solid android:color="#FF229ED9" />
         </shape>
     </item>
 </selector>
