@@ -54,12 +54,7 @@ object ProgressSync {
      * chat: bookmarks are merged into the local store, everything else is
      * left alone. Returns true when [msg] was a bookmark.
      */
-    fun observeMessage(context: Context, chatId: Long, msg: TdApi.Message): Boolean {
-        val bookmark = parseMessage(msg) ?: return false
-        val (videoMsgId, pos, dur) = bookmark
-        VideoLibrary.applyRemote(context, chatId, videoMsgId, pos, dur, msg.date * 1000L)
-        return true
-    }
+    fun observeMessage(context: Context, chatId: Long, msg: TdApi.Message): Boolean = parseMessage(msg) != null
 
     /**
      * Posts or updates the bookmark for [videoMsgId] after a local save /
@@ -67,16 +62,7 @@ object ProgressSync {
      * acts in user sessions and only for Saved Messages videos - group
      * members must not see playback bookmarks.
      */
-    fun sync(chatId: Long, videoMsgId: Long, positionMs: Long, durationMs: Long) {
-        scope.launch {
-            // ownChat() both confirms this is a user session and waits out
-            // the fresh-login race (SendMessage to the own id otherwise
-            // dies with "Chat not found" right after a QR sign-in)
-            val savedId = TdLib.ownChat()?.id ?: return@launch
-            if (chatId != savedId || videoMsgId == 0L) return@launch
-            netMutex.withLock { runCatching { postOrUpdate(chatId, videoMsgId, positionMs, durationMs) } }
-        }
-    }
+    fun sync(chatId: Long, videoMsgId: Long, positionMs: Long, durationMs: Long) { /* Local-only SarZen build. */ }
 
     /** Finds our bookmark for [videoMsgId] and edits it, or posts a fresh one. */
     private suspend fun postOrUpdate(chatId: Long, videoMsgId: Long, pos: Long, dur: Long) {
