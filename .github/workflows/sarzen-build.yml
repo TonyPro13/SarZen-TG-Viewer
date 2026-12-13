@@ -1,4 +1,4 @@
-name: SarZen TG Viewer v0.2
+name: TonyPro TG Viewer v0.3
 on:
   workflow_dispatch:
   push:
@@ -27,15 +27,28 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+          cache-disabled: true
       - name: Compile test APKs
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        shell: bash
         run: |
+          umask 077
+          if [[ "$TELEGRAM_API_ID" =~ ^[1-9][0-9]*$ && "$TELEGRAM_API_HASH" =~ ^[0-9a-fA-F]{32}$ ]]; then
+            printf 'api_id=%s\napi_hash=%s\n' "$TELEGRAM_API_ID" "$TELEGRAM_API_HASH" > secrets.properties
+            echo "Developer API configured: direct QR login enabled."
+          else
+            echo "::warning::Developer API secrets missing or invalid; test APK will use the one-time API configuration fallback."
+          fi
+          trap 'rm -f secrets.properties' EXIT
           gradle --version
           gradle --no-daemon :app:assembleV7aDebug :app:assembleArm64Debug
       - name: Verify APKs and copy
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/v7a/debug/*.apk dist/SarZen-TG-Viewer-v0.2-arm32.apk
-          cp app/build/outputs/apk/arm64/debug/*.apk dist/SarZen-TG-Viewer-v0.2-arm64.apk
+          cp app/build/outputs/apk/v7a/debug/*.apk dist/TonyPro-TG-Viewer-v0.3-arm32.apk
+          cp app/build/outputs/apk/arm64/debug/*.apk dist/TonyPro-TG-Viewer-v0.3-arm64.apk
           for apk in dist/*.apk; do
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
             "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | sed -n '1,15p'
@@ -44,6 +57,6 @@ jobs:
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: SarZen-TG-Viewer-v0.2
+          name: TonyPro-TG-Viewer-v0.3
           path: dist/
           if-no-files-found: error

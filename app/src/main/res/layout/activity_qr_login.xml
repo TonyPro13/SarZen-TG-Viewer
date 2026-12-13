@@ -5,7 +5,7 @@
     android:background="#FF101318"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="32dp">
+    android:padding="20dp">
 
     <!-- Pane 1: scan the QR with the phone's Telegram app -->
     <LinearLayout
@@ -27,8 +27,8 @@
 
         <ImageView
             android:id="@+id/qrCodeView"
-            android:layout_width="260dp"
-            android:layout_height="260dp"
+            android:layout_width="220dp"
+            android:layout_height="220dp"
             android:layout_marginBottom="24dp"
             android:background="#FFFFFFFF"
             android:contentDescription="@string/qr_title"

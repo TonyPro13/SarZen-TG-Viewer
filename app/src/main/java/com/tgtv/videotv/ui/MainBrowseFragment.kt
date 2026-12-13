@@ -87,7 +87,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                 ActionItem(ACTION_SEARCH, "⌕", Language.t("Search videos", "Поиск видео"), Language.t("All chats, channels and groups", "Каналы и группы Telegram")),
                 ActionItem(ACTION_REFRESH, "↻", Language.t("Refresh", "Обновить"), Language.t("Reload chats and videos", "Загрузить новые видео")),
                 sortViewAction,
-                ActionItem(ACTION_LANGUAGE, "文", Language.t("Language", "Язык"), Language.t("English", "Русский")),
+                ActionItem(ACTION_LANGUAGE, "文", Language.t("Language", "Язык"), if (Language.t("en", "ru") == "ru") "Русский" else "English"),
                 ActionItem(ACTION_ADD_CHATS, "✚", Language.t("Add chats", "Добавить каналы"), Language.t("Pin chats or groups to the library", "Выбрать каналы и группы")),
                 ActionItem(ACTION_SUBS, "ⓒ", Language.t("Subtitles", "Субтитры"), Language.t("On/off, languages and size", "Язык и размер")),
                 ActionItem(ACTION_SIGN_OUT, "⎋", Language.t("Sign out", "Выйти"), Language.t("Forget this session and start over", "Завершить сеанс Telegram")),

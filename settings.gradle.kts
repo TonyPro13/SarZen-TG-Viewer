@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SarZen-TG-Viewer"
+rootProject.name = "TonyPro-TG-Viewer"
 include(":app")
