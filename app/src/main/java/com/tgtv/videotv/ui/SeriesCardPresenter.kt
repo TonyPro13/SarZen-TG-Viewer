@@ -25,9 +25,10 @@ class SeriesCardPresenter : Presenter() {
         val card = ImageCardView(parent.context).apply {
             isFocusable = true
             isFocusableInTouchMode = true
-            setMainImageDimensions(300, 450)
+            val d = resources.displayMetrics.density
+            setMainImageDimensions((240 * d).toInt(), (135 * d).toInt())
             setInfoAreaBackgroundColor(0xFF101318.toInt())
-            mainImageView.scaleType = ImageView.ScaleType.CENTER_CROP
+            mainImageView.scaleType = ImageView.ScaleType.FIT_CENTER
         }
         val glow = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.RECTANGLE
@@ -40,11 +41,8 @@ class SeriesCardPresenter : Presenter() {
         card.foreground = glow
         card.foreground.alpha = 0
         card.onFocusChangeListener = android.view.View.OnFocusChangeListener { v, focused ->
-            v.animate()
-                .scaleX(if (focused) 1.07f else 1f)
-                .scaleY(if (focused) 1.07f else 1f)
-                .setDuration(150)
-                .start()
+            v.scaleX = 1f
+            v.scaleY = 1f
             glow.alpha = if (focused) 255 else 0
         }
         return ViewHolder(card)
@@ -84,7 +82,7 @@ class SeriesCardPresenter : Presenter() {
             // Telegram thumbnail of the newest episode when TMDB has no art.
             if (poster == null && series.episodes.isNotEmpty()) {
                 poster = withTimeoutOrNull(8_000L) {
-                    VideoCardPresenter.loadThumb(series.episodes.last(), 300, 450)
+                    VideoCardPresenter.loadThumb(series.episodes.last(), 480, 270)
                 }
             }
             withContext(Dispatchers.Main) {

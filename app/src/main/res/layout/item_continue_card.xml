@@ -3,7 +3,7 @@
      bar and a time-left line over the bottom. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="240dip"
-    android:layout_height="150dip"
+    android:layout_height="135dip"
     android:focusable="true"
     android:focusableInTouchMode="true"
     android:longClickable="true">
@@ -12,7 +12,7 @@
         android:id="@+id/continueArt"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:scaleType="centerCrop"
+        android:scaleType="fitCenter"
         android:background="#101010" />
 
     <!-- Close affordance: dismisses the card from this row only. The saved

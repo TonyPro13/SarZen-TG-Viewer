@@ -146,16 +146,38 @@
                 android:paddingStart="12dp"
                 android:paddingEnd="12dp" />
 
-            <EditText
-                android:id="@+id/apiHashInput"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
                 android:layout_margin="8dp"
-                android:background="@drawable/input_background"
-                android:hint="@string/api_hash_hint"
-                android:inputType="text"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <EditText
+                    android:id="@+id/apiHashInput"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="48dp"
+                    android:background="@drawable/input_background"
+                    android:hint="@string/api_hash_hint"
+                    android:inputType="textPassword"
+                    android:imeOptions="actionDone"
+                    android:singleLine="true"
+                    android:nextFocusRight="@+id/apiHashEye"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp" />
+                <ImageButton
+                    android:id="@+id/apiHashEye"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="6dp"
+                    android:focusable="true"
+                    android:defaultFocusHighlightEnabled="false"
+                    android:nextFocusLeft="@id/apiHashInput"
+                    android:nextFocusDown="@+id/continueButton"
+                    android:background="@drawable/bg_tonypro_focus"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_eye" />
+            </LinearLayout>
 
             <EditText
                 android:id="@+id/botTokenInput"

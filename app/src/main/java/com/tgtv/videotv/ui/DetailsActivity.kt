@@ -85,6 +85,15 @@ class DetailsActivity : AppCompatActivity() {
         items = (intent.getSerializableExtra(EXTRA_ITEMS) as? ArrayList<VideoItem>)
             ?: listOf(video)
 
+        txtTitle.text = video.title
+        poster.scaleType = ImageView.ScaleType.FIT_CENTER
+        for (button in listOf(btnPlay, btnReplay, btnWatchlist, btnDownload, btnRemove)) {
+            button.defaultFocusHighlightEnabled = false
+            button.backgroundTintList = null
+            button.foreground = null
+            button.setBackgroundResource(if (button is android.widget.ImageButton) R.drawable.bg_tonypro_circle else R.drawable.bg_tonypro_pill)
+            button.stateListAnimator = null
+        }
         // Primary Resume / Play button action
         btnPlay.setOnClickListener { play(video, resumeMs) }
 
@@ -116,7 +125,7 @@ class DetailsActivity : AppCompatActivity() {
 
         // Hero quality badge (e.g. 1080p, 4K, WEB-DL)
         txtQuality.text = VideoLibrary.qualityLabel(video)
-        txtQuality.visibility = View.VISIBLE
+        txtQuality.visibility = if (txtQuality.text.isNullOrBlank()) View.GONE else View.VISIBLE
 
         // Focus primary play button for TV D-Pad navigation reliability
         btnPlay.post { btnPlay.requestFocus() }
@@ -125,7 +134,10 @@ class DetailsActivity : AppCompatActivity() {
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                if (!TmdbClient.enabled(applicationContext)) return@launch
+                if (!TmdbClient.enabled(applicationContext)) {
+                    renderTgBackdrop(video.thumbnailFileId)
+                    return@launch
+                }
                 // Draw the quick search hit first, then enrich in place. The
                 // old full lookup could wait on Wikipedia/DuckDuckGo before
                 // anything appeared on screen.
@@ -194,7 +206,7 @@ class DetailsActivity : AppCompatActivity() {
                 resumeMs = resume
                 btnPlay.text = if (resume > 0L) Language.t("▶ Resume", "▶ Продолжить") else Language.t("▶ Play", "▶ Смотреть")
                 btnReplay.visibility = if (resume > 0L) View.VISIBLE else View.GONE
-                btnPlay.requestFocus()
+                if (currentFocus == null || (currentFocus == btnReplay && resume == 0L)) btnPlay.requestFocus()
             }
             if (resume > 0L) {
                 TdLib.log("details: resume for msg=${video.messageId} at $resume")
@@ -346,8 +358,10 @@ class DetailsActivity : AppCompatActivity() {
                     val selected = v.fileId == video.fileId && v.messageId == video.messageId
                     // Prime pill when chosen; glowing dark pill otherwise
                     setBackgroundResource(
-                        if (selected) R.drawable.bg_pill_red else R.drawable.bg_pill_list,
+                        R.drawable.bg_tonypro_pill,
                     )
+                    defaultFocusHighlightEnabled = false
+                    backgroundTintList = null
                     setTextColor(0xFFFFFFFF.toInt())
                     text = listOfNotNull(
                         Release.quality(v.fileName) ?: Language.t("Quality unknown", "Качество неизвестно"),
@@ -367,21 +381,9 @@ class DetailsActivity : AppCompatActivity() {
     // ----------------------------------------------------------- Images
 
     private suspend fun renderTgBackdrop(thumbnailFileId: Int) {
-        if (thumbnailFileId == 0) return
-        // Time-boxed: ids from the index can be stale across app restarts
-        // and TDLib never answers a DownloadFile for a dead id.
-        val path = withTimeoutOrNull(8_000L) {
-            runCatching {
-                TdLib.downloadFully(thumbnailFileId, priority = 1).local?.path
-            }.getOrNull()
-        } ?: return
+        val bitmap = withTimeoutOrNull(10_000L) { VideoCardPresenter.loadThumb(video, 480, 270) } ?: return
         withContext(Dispatchers.Main) {
-            if (backdropUrl == null) {
-                decode(path, wide = true)?.let { backdrop.setImageBitmap(it) }
-            }
-            if (posterUrl == null) {
-                decode(path, wide = false)?.let { poster.setImageBitmap(it) }
-            }
+            if (posterUrl == null) poster.setImageBitmap(bitmap)
         }
     }
 

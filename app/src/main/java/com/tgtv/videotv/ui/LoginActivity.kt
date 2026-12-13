@@ -31,6 +31,29 @@ class LoginActivity : AppCompatActivity() {
         val id = findViewById<EditText>(R.id.apiIdInput)
         val hash = findViewById<EditText>(R.id.apiHashInput)
         hash.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        val eye = findViewById<android.widget.ImageButton>(R.id.apiHashEye)
+        var shown = false
+        fun paintEye() {
+            hash.transformationMethod = if (shown) null else android.text.method.PasswordTransformationMethod.getInstance()
+            hash.setSelection(hash.text.length)
+            eye.setImageResource(if (shown) R.drawable.ic_eye_off else R.drawable.ic_eye)
+            eye.contentDescription = if (shown) Language.t("Hide API Hash", "Скрыть API Hash") else Language.t("Show API Hash", "Показать API Hash")
+        }
+        eye.setOnClickListener {
+            (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                .hideSoftInputFromWindow(hash.windowToken, 0)
+            shown = !shown
+            paintEye()
+        }
+        hash.setOnEditorActionListener { _, action, _ ->
+            if (action == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                    .hideSoftInputFromWindow(hash.windowToken, 0)
+                eye.requestFocus()
+                true
+            } else false
+        }
+        paintEye()
         val status = findViewById<TextView>(R.id.loginStatus)
         findViewById<TextView>(R.id.hintText).text = Language.t(
             "On your phone or computer, open my.telegram.org/apps. Sign in, select API development tools, and enter your personal API ID and API Hash below. You only need to do this once.",
