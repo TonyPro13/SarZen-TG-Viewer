@@ -25,8 +25,8 @@ class VideoCardPresenter : Presenter() {
     companion object {
         // Portrait 2:3 poster card (Netflix style) - most files have no wide
         // thumbnail but TMDB posters are nearly always available
-        private const val CARD_WIDTH = 300
-        private const val CARD_HEIGHT = 450
+        private const val CARD_WIDTH = 200
+        private const val CARD_HEIGHT = 300
 
         /** thumbFileId -> decoded bitmap, shared across recycled rows. */
         internal val thumbCache = HashMap<Int, android.graphics.Bitmap>()
@@ -49,7 +49,7 @@ class VideoCardPresenter : Presenter() {
                 decodeDownscaled(f.local?.path ?: return null, w, h)
             }.getOrNull() ?: return null
             synchronized(thumbCache) {
-                if (thumbCache.size > 300) thumbCache.clear()
+                if (thumbCache.size >= 24) thumbCache.clear()
                 thumbCache[video.thumbnailFileId] = bmp
             }
             return bmp
@@ -63,7 +63,7 @@ class VideoCardPresenter : Presenter() {
             BitmapFactory.decodeFile(path, opts)
             var sample = 1
             while (max(opts.outWidth, opts.outHeight) / (sample * 2) >= max(w, h)) sample *= 2
-            return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+            return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = android.graphics.Bitmap.Config.RGB_565 })
         }
 
         /** Fetches a TMDB poster (w300) or backdrop (w500); shared cache. */
@@ -79,7 +79,7 @@ class VideoCardPresenter : Presenter() {
                 if (conn.responseCode != 200) return null
                 val bmp = BitmapFactory.decodeStream(conn.inputStream) ?: return null
                 synchronized(tmdbImageCache) {
-                    if (tmdbImageCache.size > 300) tmdbImageCache.clear()
+                    if (tmdbImageCache.size >= 12) tmdbImageCache.clear()
                     tmdbImageCache[urlStr] = bmp
                 }
                 return bmp
@@ -117,11 +117,9 @@ class VideoCardPresenter : Presenter() {
 
         return ViewHolder(card).apply {
             view.onFocusChangeListener = android.view.View.OnFocusChangeListener { v, focused ->
-                v.animate()
-                    .scaleX(if (focused) 1.07f else 1f)
-                    .scaleY(if (focused) 1.07f else 1f)
-                    .setDuration(150)
-                    .start()
+                v.animate().cancel()
+                v.scaleX = 1f
+                v.scaleY = 1f
                 glow.setAlpha(if (focused) 255 else 0)
             }
         }
