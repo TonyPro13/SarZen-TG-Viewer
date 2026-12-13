@@ -78,6 +78,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
     private val rowsAdapter = ArrayObjectAdapter(
         ListRowPresenter(FocusHighlight.ZOOM_FACTOR_NONE).apply { shadowEnabled = false },
     )
+    private var personalAction = ActionItem(ACTION_PERSONAL_MEDIA, "▣", Language.t("Personal media", "Личные медиафайлы"), Language.t("Off", "Выключено"))
     private val actionsAdapter = ArrayObjectAdapter(ActionPresenter()).apply {
         addAll(
             0,
@@ -89,6 +90,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                 sortViewAction,
                 ActionItem(ACTION_LANGUAGE, "文", Language.t("Language", "Язык"), if (Language.t("en", "ru") == "ru") "Русский" else "English"),
                 ActionItem(ACTION_ADD_CHATS, "✚", Language.t("Add chats", "Добавить каналы"), Language.t("Pin chats or groups to the library", "Выбрать каналы и группы")),
+                personalAction,
                 ActionItem(ACTION_SUBS, "ⓒ", Language.t("Subtitles", "Субтитры"), Language.t("On/off, languages and size", "Язык и размер")),
                 ActionItem(ACTION_SIGN_OUT, "⎋", Language.t("Sign out", "Выйти"), Language.t("Forget this session and start over", "Завершить сеанс Telegram")),
                 // New beta feature, appended so the established order above
@@ -190,7 +192,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                     }
                 }
 
-                VideoMapper.isVideoMessage(message.content) -> {
+                context != null && isLibraryChat(context, message.chatId) && VideoMapper.isVideoMessage(message.content) -> {
                     // Persist the reference so restarts skip the rescan entirely
                     val chatTitle = TdLib.chatCache[message.chatId]?.title
                     val mapped = context?.let { c ->
@@ -260,6 +262,23 @@ class MainBrowseFragment : BrowseSupportFragment() {
                 showLibraryChatsDialog(activity)
                 // Pins changed -> fold them into the cloud backup (throttled)
                 CloudBackup.request(activity)
+            }
+            ACTION_PERSONAL_MEDIA -> {
+                val checked = booleanArrayOf(Credentials.personalMedia(activity))
+                AlertDialog.Builder(activity)
+                    .setTitle(Language.t("Personal media", "Личные медиафайлы"))
+                    .setMultiChoiceItems(arrayOf(Language.t("Show videos from Saved Messages", "Показывать видео из «Избранного»")), checked) { _, _, enabled -> checked[0] = enabled }
+                    .setPositiveButton(Language.t("Save", "Сохранить")) { _, _ ->
+                        Credentials.setPersonalMedia(activity, checked[0])
+                        if (!checked[0]) {
+                            TdLib.me?.id?.let { TdLib.liveMessages.remove(it) }
+                            searchResults = searchResults?.filter { it.chatId != TdLib.me?.id }
+                        }
+                        updatePersonalAction(activity)
+                        refreshRows()
+                    }
+                    .setNegativeButton(Language.t("Cancel", "Отмена"), null)
+                    .show()
             }
             ACTION_LANGUAGE -> {
                 startActivity(Intent(activity, LanguageActivity::class.java).putExtra("change_language", true))
@@ -773,6 +792,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
     }
 
     private suspend fun buildRows(activity: Activity) {
+        TdLib.ensureMe()
         // Fast paint (mobile app's strategy): the local SQLite index puts
         // the library on screen instantly - no Telegram round trips - while
         // the full scan below runs; it repaints with anything newer.
@@ -782,7 +802,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
         }
         val rows = mutableListOf<VideoRow>()
         // Active search results lead the screen until cleared
-        searchResults?.takeIf { it.isNotEmpty() && searchQuery != null }?.let {
+        searchResults?.filter { personalAllowed(activity, it.chatId) }?.takeIf { it.isNotEmpty() && searchQuery != null }?.let {
             rows.add(VideoRow(-2L, Language.t("Search: \"$searchQuery\"", "Поиск: \"$searchQuery\""), it, hasMore = false))
         }
         val chatRows = collectChats()
@@ -793,7 +813,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
         // "Continue Watching" leads the library (after search), Netflix style
         continueRow(chatRows.flatMap { it.items })?.let { rows.add(it) }
         // The whole watchlist leads the screen like a Netflix "My List" row
-        val saved = Watchlist.all(activity)
+        val saved = Watchlist.all(activity).filter { personalAllowed(activity, it.chatId) }
         if (saved.isNotEmpty()) {
             rows.add(VideoRow(-1L, Language.t("My List", "Мой список"), saved, hasMore = false))
         }
@@ -836,6 +856,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
     /** Pushes [rows] into the adapter on the UI thread. */
     private fun paintRows(activity: Activity, rows: List<VideoRow>, emptyState: Boolean) {
         activity.runOnUiThread {
+            updatePersonalAction(activity)
             rowsAdapter.clear()
             if (rows.isEmpty()) {
                 if (emptyState) {
@@ -843,9 +864,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                     status(
                         activity,
                         if (isUser) {
-                            Language.t("No videos in Saved Messages yet.\n", "В «Избранном» пока нет видео.\n") +
-                                Language.t("On your phone, send or forward a video to \"Saved Messages\",\n", "На телефоне отправьте или перешлите видео в «Избранное»,\n") +
-                                Language.t("then press Refresh - or pin more chats: Settings -> Add chats.", "затем обновите список или добавьте каналы в настройках.")
+                            Language.t("No videos yet. Open Settings → Add chats to choose channels and groups, or enable Personal media.", "Пока нет видео. В настройках добавьте каналы и группы или включите «Личные медиафайлы».")
                         } else {
                             Language.t("Bots cannot read chat history, but what you have seen\n", "Боты не могут читать историю чатов, но ранее просмотренное\n") +
                                 Language.t("is already saved here - forward or post a new video too.\n", "уже сохранено здесь. Можно переслать новое видео.\n") +
@@ -901,12 +920,12 @@ class MainBrowseFragment : BrowseSupportFragment() {
     private fun quickRows(activity: Activity): List<VideoRow> {
         val context = context ?: return emptyList()
         val rows = mutableListOf<VideoRow>()
-        val chatRows = VideoLibrary.chatIds(context).mapNotNull { (id, title, _) ->
+        val chatRows = VideoLibrary.chatIds(context).filter { isLibraryChat(context, it.first) }.mapNotNull { (id, title, _) ->
             val items = sortItems(VideoLibrary.chatItems(context, id))
             if (items.isEmpty()) null else VideoRow(id, title.ifBlank { Language.t("Chat $id", "Чат $id") }, items, hasMore = false)
         }
         continueRow(chatRows.flatMap { it.items })?.let { rows.add(it) }
-        val saved = Watchlist.all(activity)
+        val saved = Watchlist.all(activity).filter { personalAllowed(activity, it.chatId) }
         if (saved.isNotEmpty()) {
             rows.add(VideoRow(-1L, Language.t("My List", "Мой список"), saved, hasMore = false))
         }
@@ -944,9 +963,10 @@ class MainBrowseFragment : BrowseSupportFragment() {
             // exists precisely for this "send it to my TV" use. The Saved
             // Messages chat id IS the user's own id; ownChat() waits out
             // the fresh-login race where GetChat still says "not found".
-            val saved = TdLib.ownChat() ?: return emptyList()
-            val chats = mutableListOf(saved)
-            val savedId = saved.id
+            val ctx = context ?: return emptyList()
+            val savedId = TdLib.me?.id ?: return emptyList()
+            val chats = mutableListOf<TdApi.Chat>()
+            if (Credentials.personalMedia(ctx)) TdLib.ownChat()?.let { chats.add(it) }
             pinnedChatIds().filter { it != savedId }.forEach { id ->
                 runCatching { TdLib.send(TdApi.GetChat(id)) as? TdApi.Chat }
                     .getOrNull()?.let { chats.add(it) }
@@ -993,6 +1013,29 @@ class MainBrowseFragment : BrowseSupportFragment() {
             )
         }
         return chats.sortedByDescending { it.lastMessage?.date ?: storedDates[it.id] ?: 0 }
+    }
+
+    private fun personalAllowed(ctx: android.content.Context, chatId: Long): Boolean {
+        if (Credentials.personalMedia(ctx)) return true
+        val own = TdLib.me?.id ?: return false
+        return chatId != own
+    }
+
+    private fun isLibraryChat(ctx: android.content.Context, chatId: Long): Boolean {
+        val own = TdLib.me?.id
+        if (own != null && chatId == own) return Credentials.personalMedia(ctx)
+        return chatId.toString() in Credentials.libraryChats(ctx)
+    }
+
+    private fun updatePersonalAction(activity: Activity) {
+        val sub = if (Credentials.personalMedia(activity)) Language.t("On — Saved Messages", "Включено — Избранное") else Language.t("Off", "Выключено")
+        if (personalAction.sub != sub) {
+            val pos = actionsAdapter.indexOf(personalAction)
+            if (pos >= 0) {
+                personalAction = personalAction.copy(sub = sub)
+                actionsAdapter.replace(pos, personalAction)
+            }
+        }
     }
 
     /** Chat ids pinned from Settings -> Add chats, as Longs. */
@@ -1239,8 +1282,9 @@ class MainBrowseFragment : BrowseSupportFragment() {
         if (q.isEmpty()) return
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val context = context ?: return@launch
+            TdLib.ensureMe()
             val results = LinkedHashMap<Pair<Long, Long>, VideoItem>()
-            VideoLibrary.search(context, q).forEach { results[it.chatId to it.messageId] = it }
+            VideoLibrary.search(context, q).filter { personalAllowed(context, it.chatId) }.forEach { results[it.chatId to it.messageId] = it }
             if (TdLib.sessionIsUser) {
                 // Global search covers every chat the account can see,
                 // including broadcast channels you never pinned to the TV
@@ -1252,7 +1296,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
                     runCatching {
                         TdLib.send(TdApi.SearchMessages(null, q, "", 50, filter, null, 0, 0))
                     }.onSuccess { found ->
-                        found.messages?.forEach { msg ->
+                        found.messages?.filter { personalAllowed(context, it.chatId) }?.forEach { msg ->
                             val title = TdLib.chatCache[msg.chatId]?.title
                                 ?: runCatching {
                                     (TdLib.send(TdApi.GetChat(msg.chatId)) as? TdApi.Chat)?.title
@@ -1464,6 +1508,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
         const val ACTION_APP_ICON = 12
         const val ACTION_REQUESTS = 13
         const val ACTION_LANGUAGE = 14
+        const val ACTION_PERSONAL_MEDIA = 15
 
         /** Set when a Remove happens elsewhere; guarantees a row rebuild. */
         var forceRebuild = false

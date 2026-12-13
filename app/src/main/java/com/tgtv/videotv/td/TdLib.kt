@@ -434,9 +434,16 @@ object TdLib {
             is TdApi.UpdateChatTitle -> chatCache[o.chatId]?.let { it.title = o.title }
             is TdApi.UpdateChatLastMessage -> chatCache[o.chatId]?.also { c -> o.lastMessage?.let { c.lastMessage = it } }
             is TdApi.UpdateNewMessage -> if (VideoMapper.isVideoMessage(o.message.content)) {
-                liveMessages
-                    .getOrPut(o.message.chatId) { CopyOnWriteArrayList() }
-                    .add(o.message)
+                val ctx = appContext
+                val id = o.message.chatId
+                val own = me?.id
+                val allowed = ctx != null && (if (own != null && id == own) Credentials.personalMedia(ctx)
+                    else id.toString() in Credentials.libraryChats(ctx))
+                if (allowed) {
+                    val messages = liveMessages.getOrPut(id) { CopyOnWriteArrayList() }
+                    messages.add(o.message)
+                    if (messages.size > 80) messages.removeAt(0)
+                }
             }
             else -> Unit
         }
@@ -452,7 +459,7 @@ object TdLib {
             true, true, true, false,    // file / chat info / message databases
             Credentials.apiId(context),
             Credentials.apiHash(context).orEmpty(),
-            "en-US", "TGTV", "Android TV", "1.0",
+            "en-US", "TonyPro TG Viewer", "Android TV", "0.4",
         )
         client?.send(p) { result ->
             if (result is TdApi.Error) {
