@@ -301,6 +301,7 @@ object TmdbClient {
         fileName: String,
         preferTv: Boolean = false,
     ): Info? {
+        if (!enabled(context)) return null
         ensureDisk(context)
         val apiKey = apiKey(context)
         val query = parseTitle(fileName)
