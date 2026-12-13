@@ -28,6 +28,8 @@ data class VideoItem(
     val remoteFileId: String = "",
     /** "video" | "animation" | "videoNote" | "document", for remote re-resolve. */
     val fileKind: String = "",
+    val videoWidth: Int = 0,
+    val videoHeight: Int = 0,
 ) : Serializable {
     fun prettySize(): String {
         val s = fileSize.toFloat()
@@ -41,7 +43,7 @@ data class VideoItem(
     fun prettyDuration(): String {
         val d = durationSeconds
         if (d <= 0) return ""
-        return "%02d:%02d".format(d / 60, d % 60)
+        return if (d >= 3600) "%d:%02d:%02d".format(d / 3600, d % 3600 / 60, d % 60) else "%02d:%02d".format(d / 60, d % 60)
     }
 
     /** "1h 28m" style runtime line for the details screen. */

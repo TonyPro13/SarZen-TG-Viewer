@@ -55,6 +55,8 @@ object VideoMapper {
                     thumbnailFileId = v.thumbnail?.file?.id ?: 0,
                     remoteFileId = file.remote?.id ?: "",
                     fileKind = "video",
+                    videoWidth = v.width,
+                    videoHeight = v.height,
                 )
             }
         }
@@ -73,6 +75,8 @@ object VideoMapper {
                     thumbnailFileId = vn.thumbnail?.file?.id ?: 0,
                     remoteFileId = file.remote?.id ?: "",
                     fileKind = "videoNote",
+                    videoWidth = vn.length,
+                    videoHeight = vn.length,
                 )
             }
         }
@@ -91,6 +95,8 @@ object VideoMapper {
                     thumbnailFileId = a.thumbnail?.file?.id ?: 0,
                     remoteFileId = file.remote?.id ?: "",
                     fileKind = "animation",
+                    videoWidth = a.width,
+                    videoHeight = a.height,
                 )
             }
         }

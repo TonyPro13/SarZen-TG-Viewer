@@ -73,6 +73,8 @@ object Watchlist {
         put("chatId", v.chatId)
         put("remoteFileId", v.remoteFileId)
         put("fileKind", v.fileKind)
+        put("videoWidth", v.videoWidth)
+        put("videoHeight", v.videoHeight)
     }
 
     private fun decode(o: JSONObject) = runCatching {
@@ -89,6 +91,8 @@ object Watchlist {
             o.getLong("chatId"),
             o.optString("remoteFileId"),
             o.optString("fileKind"),
+            o.optInt("videoWidth"),
+            o.optInt("videoHeight"),
         )
     }.getOrNull()
 

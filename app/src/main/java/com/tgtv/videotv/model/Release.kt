@@ -18,7 +18,7 @@ object Release {
     /** "1080p", "4K" for 2160, or null when not stated. */
     fun quality(fileName: String): String? {
         val m = QUALITY.find(fileName)?.value?.lowercase() ?: return null
-        return if (m == "2160p" || m == "1440p") "4K" else m
+        return if (m == "2160p") "4K" else m
     }
 
     /** Audio language hint ("Hindi", "Dual Audio", ...) or null. */
@@ -40,6 +40,7 @@ object Release {
     /** Quality ranking for sorting version lists (better first). */
     fun qualityRank(fileName: String): Int = when (quality(fileName)) {
         "4K" -> 4
+        "1440p" -> 3
         "1080p" -> 3
         "1080i" -> 2
         "720p" -> 2

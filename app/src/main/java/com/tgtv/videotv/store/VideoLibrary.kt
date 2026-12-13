@@ -24,7 +24,7 @@ import org.json.JSONObject
 object VideoLibrary {
 
     private const val DB_NAME = "tgtv_videos.db"
-    private const val DB_VERSION = 3
+    private const val DB_VERSION = 4
 
     private const val T_VIDEOS = "videos"
     private const val T_HIDDEN = "hidden"
@@ -58,6 +58,8 @@ object VideoLibrary {
                     "msg_date INTEGER NOT NULL, " +
                     "remote_file_id TEXT NOT NULL DEFAULT '', " +
                     "file_kind TEXT NOT NULL DEFAULT '', " +
+                    "video_width INTEGER NOT NULL DEFAULT 0, " +
+                    "video_height INTEGER NOT NULL DEFAULT 0, " +
                     "PRIMARY KEY(chat_id, message_id))",
             )
             db.execSQL(
@@ -83,6 +85,10 @@ object VideoLibrary {
                 db.execSQL("ALTER TABLE $T_VIDEOS ADD COLUMN remote_file_id TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE $T_VIDEOS ADD COLUMN file_kind TEXT NOT NULL DEFAULT ''")
             }
+            if (oldVersion < 4) {
+                db.execSQL("ALTER TABLE $T_VIDEOS ADD COLUMN video_width INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE $T_VIDEOS ADD COLUMN video_height INTEGER NOT NULL DEFAULT 0")
+            }
             // v3: per-title resume position, kept apart from `videos` so
             // library rescans (INSERT OR REPLACE) never wipe watch state
             if (oldVersion < 3) {
@@ -106,8 +112,8 @@ object VideoLibrary {
         if (isHidden(context, item.chatId, item.messageId)) return
         val st = db(context).compileStatement(
             "INSERT OR REPLACE INTO $T_VIDEOS " +
-                "(chat_id,message_id,chat_title,title,file_id,file_size,duration,mime,file_name,thumb_file_id,msg_date,remote_file_id,file_kind) " +
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "(chat_id,message_id,chat_title,title,file_id,file_size,duration,mime,file_name,thumb_file_id,msg_date,remote_file_id,file_kind,video_width,video_height) " +
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         )
         st.bindLong(1, item.chatId)
         st.bindLong(2, item.messageId)
@@ -122,6 +128,8 @@ object VideoLibrary {
         st.bindLong(11, messageDate.toLong())
         st.bindString(12, item.remoteFileId)
         st.bindString(13, item.fileKind)
+        st.bindLong(14, item.videoWidth.toLong())
+        st.bindLong(15, item.videoHeight.toLong())
         st.executeInsert()
     }
 
@@ -301,6 +309,8 @@ object VideoLibrary {
                             c.getString(c.getColumnIndexOrThrow("remote_file_id")) ?: "",
                             fileKind =
                             c.getString(c.getColumnIndexOrThrow("file_kind")) ?: "",
+                            videoWidth = c.getInt(c.getColumnIndexOrThrow("video_width")),
+                            videoHeight = c.getInt(c.getColumnIndexOrThrow("video_height")),
                         ),
                     )
                 }
@@ -381,9 +391,8 @@ object VideoLibrary {
 
     /** Text for the hero chip: "1080p WEB-DL English", or a SD/HD fallback. */
     fun qualityLabel(item: VideoItem): String {
-        val described = Release.describe(item.fileName)
-        return described.ifBlank {
-            if (item.fileSize >= 3L * 1024 * 1024 * 1024) "HD" else "SD"
-        }
+        return if (item.videoWidth > 0 && item.videoHeight > 0) {
+            "${item.videoWidth} × ${item.videoHeight}"
+        } else ""
     }
 }

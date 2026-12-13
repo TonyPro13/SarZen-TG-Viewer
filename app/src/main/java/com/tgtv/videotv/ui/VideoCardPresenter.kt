@@ -25,8 +25,8 @@ class VideoCardPresenter : Presenter() {
     companion object {
         // Portrait 2:3 poster card (Netflix style) - most files have no wide
         // thumbnail but TMDB posters are nearly always available
-        private const val CARD_WIDTH = 200
-        private const val CARD_HEIGHT = 300
+        private const val CARD_WIDTH = 240
+        private const val CARD_HEIGHT = 135
 
         /** thumbFileId -> decoded bitmap, shared across recycled rows. */
         internal val thumbCache = HashMap<Int, android.graphics.Bitmap>()
@@ -39,20 +39,32 @@ class VideoCardPresenter : Presenter() {
 
         /** Downloads + downscales a Telegram thumbnail; shared with the
          *  Continue-Watching card so both rows hit one cache. */
+        private val thumbGate = kotlinx.coroutines.sync.Semaphore(2)
         internal suspend fun loadThumb(video: VideoItem, w: Int, h: Int): android.graphics.Bitmap? {
-            if (video.thumbnailFileId == 0) return null
-            synchronized(thumbCache) {
-                thumbCache[video.thumbnailFileId]?.let { return it }
-            }
-            val bmp = runCatching {
-                val f = TdLib.downloadFully(video.thumbnailFileId, priority = 1)
-                decodeDownscaled(f.local?.path ?: return null, w, h)
-            }.getOrNull() ?: return null
-            synchronized(thumbCache) {
-                if (thumbCache.size >= 24) thumbCache.clear()
-                thumbCache[video.thumbnailFileId] = bmp
-            }
-            return bmp
+            val id = video.thumbnailFileId
+            if (id == 0) return null
+            synchronized(thumbCache) { thumbCache[id]?.let { return it } }
+            thumbGate.acquire()
+            try {
+                synchronized(thumbCache) { thumbCache[id]?.let { return it } }
+                suspend fun fetch(fileId: Int): android.graphics.Bitmap? {
+                    if (fileId == 0) return null
+                    return kotlinx.coroutines.withTimeoutOrNull(4000L) {
+                        val f = TdLib.downloadFully(fileId, priority = 1)
+                        decodeDownscaled(f.local?.path.orEmpty(), 480, 270)
+                    }
+                }
+                val bmp = runCatching { fetch(id) }.getOrNull() ?: runCatching {
+                    val message = TdLib.send(org.drinkless.tdlib.TdApi.GetMessage(video.chatId, video.messageId))
+                    val refreshed = com.tgtv.videotv.model.VideoMapper.mapMessage(message, video.chatTitle)
+                    fetch(refreshed?.thumbnailFileId ?: 0)
+                }.getOrNull() ?: return null
+                synchronized(thumbCache) {
+                    if (thumbCache.size >= 24) thumbCache.remove(thumbCache.keys.first())
+                    thumbCache[id] = bmp
+                }
+                return bmp
+            } finally { thumbGate.release() }
         }
 
         /** Downscales a local image file to at most [w]x[h]. */
@@ -62,8 +74,13 @@ class VideoCardPresenter : Presenter() {
             val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(path, opts)
             var sample = 1
-            while (max(opts.outWidth, opts.outHeight) / (sample * 2) >= max(w, h)) sample *= 2
-            return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = android.graphics.Bitmap.Config.RGB_565 })
+            while (max(opts.outWidth, opts.outHeight) / sample > max(w, h) * 2) sample *= 2
+            val bitmap = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = android.graphics.Bitmap.Config.RGB_565 }) ?: return null
+            val ratio = minOf(1f, w.toFloat() / bitmap.width, h.toFloat() / bitmap.height)
+            if (ratio >= 1f) return bitmap
+            val scaled = android.graphics.Bitmap.createScaledBitmap(bitmap, (bitmap.width * ratio).toInt().coerceAtLeast(1), (bitmap.height * ratio).toInt().coerceAtLeast(1), true)
+            if (scaled !== bitmap) bitmap.recycle()
+            return scaled
         }
 
         /** Fetches a TMDB poster (w300) or backdrop (w500); shared cache. */
@@ -97,10 +114,12 @@ class VideoCardPresenter : Presenter() {
             isFocusable = true
             isFocusableInTouchMode = true
             isLongClickable = true
-            setMainImageDimensions(CARD_WIDTH, CARD_HEIGHT)
+            val d = resources.displayMetrics.density
+            setMainImageDimensions((CARD_WIDTH * d).toInt(), (CARD_HEIGHT * d).toInt())
             // Netflix look: image sits flush above a dark info strip
             setInfoAreaBackgroundColor(0xFF101318.toInt())
-            mainImageView.scaleType = ImageView.ScaleType.CENTER_CROP
+            mainImageView.scaleType = ImageView.ScaleType.FIT_CENTER
+            mainImageView.setBackgroundColor(0xFF101318.toInt())
         }
         // Noticeable selection treatment: card lifts slightly and a red glow
         // ring lights up around the whole card while focused
@@ -125,6 +144,8 @@ class VideoCardPresenter : Presenter() {
         }
     }
 
+    private val jobs = java.util.WeakHashMap<View, kotlinx.coroutines.Job>()
+
     override fun onBindViewHolder(viewHolder: ViewHolder, item: Any) {
         val card = viewHolder.view as ImageCardView
         val video = item as VideoItem
@@ -148,84 +169,18 @@ class VideoCardPresenter : Presenter() {
         card.mainImage = null
         synchronized(tmdbApplied) { tmdbApplied.put(card, false) }
 
-        // TMDB enrichment runs for EVERY card (before the thumbnail early
-        // return) - cards without a Telegram thumbnail otherwise never get
-        // their poster. Poster first; backdrop as fallback. Quick lookup:
-        // memory -> disk cache -> plain TMDB search, no web fallback (that
-        // slow pipeline stays on the details screen only).
-        if (TmdbClient.enabled(card.context)) {
-            CoroutineScope(Dispatchers.IO).launch {
-                val info = runCatching { TmdbClient.lookupQuick(card.context, video.title) }
-                    .getOrNull() ?: return@launch
-                if (card.tag != video) return@launch
-                val poster = info.posterPath?.let { path ->
-                    runCatching { loadTmdbImage("https://image.tmdb.org/t/p/w300" + path) }
-                        .getOrNull()
-                }
-                val backdrop = if (poster == null) {
-                    info.backdropPath?.let { path ->
-                        runCatching { loadTmdbImage("https://image.tmdb.org/t/p/w500" + path) }
-                            .getOrNull()
-                    }
-                } else null
-                if (card.tag != video) return@launch
-                withContext(Dispatchers.Main) {
-                    card.titleText = info.title
-                    card.contentText = listOf(
-                        info.rating?.let { "★%.1f".format(it) },
-                        info.year?.toString(),
-                        video.prettySize().ifBlank { null },
-                        video.prettyDuration().ifBlank { null },
-                    ).filterNotNull().joinToString(" • ").ifBlank { video.chatTitle }
-                    (poster ?: backdrop)?.let { img ->
-                        synchronized(tmdbApplied) { tmdbApplied.put(card, true) }
-                        card.mainImage = img.toDrawable(card.resources)
-                    }
-                }
-            }
-        }
-
-        if (video.thumbnailFileId == 0) return
-
-        synchronized(thumbCache) {
-            thumbCache[video.thumbnailFileId]?.let { cached ->
-                synchronized(tmdbApplied) {
-                    if (tmdbApplied[card] != true) {
-                        card.mainImage = cached.toDrawable(card.resources)
-                    }
-                }
-                return
-            }
-        }
-
-        CoroutineScope(Dispatchers.IO).launch {
-            val bmp = runCatching {
-                synchronized(thumbCache) { thumbCache[video.thumbnailFileId] }
-                    ?: run {
-                        val f = TdLib.downloadFully(video.thumbnailFileId, priority = 1)
-                        decodeDownscaled(f.local?.path ?: return@launch, CARD_WIDTH, CARD_HEIGHT)
-                            ?.also { bmp ->
-                                synchronized(thumbCache) {
-                                    if (thumbCache.size > 300) thumbCache.clear()
-                                    thumbCache[video.thumbnailFileId] = bmp
-                                }
-                            }
-                    }
-            }.getOrNull()
-            if (bmp != null && card.tag == video) {
-                withContext(Dispatchers.Main) {
-                    synchronized(tmdbApplied) {
-                        if (tmdbApplied[card] != true) {
-                            card.mainImage = bmp.toDrawable(card.resources)
-                        }
-                    }
-                }
+        jobs.remove(card)?.cancel()
+        jobs[card] = CoroutineScope(Dispatchers.IO).launch {
+            val bmp = loadThumb(video, 480, 270)
+            if (bmp != null) withContext(Dispatchers.Main) {
+                if (card.tag == video) card.mainImage = bmp.toDrawable(card.resources)
             }
         }
     }
 
     override fun onUnbindViewHolder(viewHolder: ViewHolder) {
         val card = viewHolder.view as ImageCardView
+        jobs.remove(card)?.cancel()
         card.mainImage = null
         card.tag = null
         synchronized(tmdbApplied) { tmdbApplied.remove(card) }
