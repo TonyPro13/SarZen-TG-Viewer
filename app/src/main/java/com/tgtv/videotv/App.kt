@@ -9,7 +9,7 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        if (!Credentials.hasApi(this)) return
+        if (!com.tgtv.videotv.ui.Language.chosen(this) || !Credentials.hasApi(this)) return
         // Never hard-crash on TDLib native init: the UI must still open so the
         // user can re-configure or re-authenticate.
         try {
