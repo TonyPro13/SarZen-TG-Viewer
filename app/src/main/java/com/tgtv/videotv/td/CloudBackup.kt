@@ -55,15 +55,7 @@ object CloudBackup {
      * (Credentials.syncOn, default on); pass [force] for the explicit
      * "Sync now" action, which always runs.
      */
-    fun request(context: Context, force: Boolean = false) {
-        val app = context.applicationContext
-        scope.launch {
-            if (!force && !Credentials.syncOn(app)) return@launch
-            val last = prefs(app).getLong(PREF_LAST_BACKUP, 0L)
-            if (!force && System.currentTimeMillis() - last < AUTO_BACKUP_INTERVAL_MS) return@launch
-            mutex.withLock { runCatching { backup(app) } }
-        }
-    }
+    fun request(context: Context, force: Boolean = false) { /* Local-only SarZen build. */ }
 
     private suspend fun backup(context: Context) {
         // ownChat() confirms a user session and waits out the fresh-login
@@ -137,13 +129,7 @@ object CloudBackup {
      * (newest-wins merging makes repeated application a no-op anyway).
      * [force] bypasses the sync toggle for the explicit "Sync now" action.
      */
-    fun restore(context: Context, force: Boolean = false) {
-        val app = context.applicationContext
-        scope.launch {
-            if (!force && !Credentials.syncOn(app)) return@launch
-            mutex.withLock { runCatching { restoreNow(app) } }
-        }
-    }
+    fun restore(context: Context, force: Boolean = false) { /* Local-only SarZen build. */ }
 
     private suspend fun restoreNow(context: Context) {
         val savedId = TdLib.ownChat()?.id ?: return
