@@ -155,7 +155,7 @@ class LoginActivity : AppCompatActivity() {
             else -> "Scan the code with your phone's Telegram app\nYou are already signed in." + pending
         }
         findViewById<View>(R.id.phoneButton).visibility =
-            if (baked && !isBot) View.GONE else View.VISIBLE
+            View.GONE
 
         continueButton.text =
             if (isBot) "Save and connect" else "Save and show QR"
