@@ -84,13 +84,13 @@ class MainBrowseFragment : BrowseSupportFragment() {
             listOf(
                 // Ordered by usability: frequent actions first, one-time
                 // setup (QR pairing, sign out) and update toggles last
-                ActionItem(ACTION_SEARCH, "⌕", "Search videos", "All chats, channels and groups"),
-                ActionItem(ACTION_REFRESH, "↻", "Refresh", "Reload chats and videos"),
+                ActionItem(ACTION_SEARCH, "⌕", "Поиск видео", "Каналы и группы Telegram"),
+                ActionItem(ACTION_REFRESH, "↻", "Обновить", "Загрузить новые видео"),
                 sortViewAction,
-                ActionItem(ACTION_ADD_CHATS, "✚", "Add chats", "Pin chats or groups to the library"),
-                ActionItem(ACTION_SUBS, "ⓒ", "Subtitles", "On/off, languages and size"),
-                ActionItem(ACTION_PAIR_VIA_PHONE, "◱", "Pair via phone", "Scan a QR with Telegram"),
-                ActionItem(ACTION_SIGN_OUT, "⎋", "Sign out", "Forget this session and start over"),
+                ActionItem(ACTION_ADD_CHATS, "✚", "Добавить каналы", "Выбрать каналы и группы"),
+                ActionItem(ACTION_SUBS, "ⓒ", "Субтитры", "Язык и размер"),
+                ActionItem(ACTION_PAIR_VIA_PHONE, "◱", "Вход через телефон", "Сканировать QR-код в Telegram"),
+                ActionItem(ACTION_SIGN_OUT, "⎋", "Выйти", "Завершить сеанс Telegram"),
                 // New beta feature, appended so the established order above
                 // stays exactly: Search → … → Check updates → Beta.
             ),
@@ -172,8 +172,7 @@ class MainBrowseFragment : BrowseSupportFragment() {
             val message = update.message
             val context = context
             // Remote progress bookmark from the other device -> merge + repaint
-            val isBookmark = context != null &&
-                false
+            val isBookmark = false
             when {
                 isBookmark -> {
                     rebuildJob?.cancel()
