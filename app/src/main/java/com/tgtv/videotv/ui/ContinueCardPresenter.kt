@@ -50,11 +50,9 @@ class ContinueCardPresenter : Presenter() {
         view.foreground = glow
         view.foreground.alpha = 0
         view.onFocusChangeListener = android.view.View.OnFocusChangeListener { v, focused ->
-            v.animate()
-                .scaleX(if (focused) 1.07f else 1f)
-                .scaleY(if (focused) 1.07f else 1f)
-                .setDuration(150)
-                .start()
+            v.animate().cancel()
+            v.scaleX = 1f
+            v.scaleY = 1f
             glow.setAlpha(if (focused) 255 else 0)
         }
         return ViewHolder(view)
