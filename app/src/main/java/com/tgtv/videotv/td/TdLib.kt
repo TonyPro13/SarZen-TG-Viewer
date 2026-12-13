@@ -155,6 +155,10 @@ object TdLib {
     private val _authState = MutableStateFlow<TdApi.AuthorizationState?>(null)
     val authState: StateFlow<TdApi.AuthorizationState?> = _authState.asStateFlow()
 
+    private val _connectionState = MutableStateFlow<TdApi.ConnectionState?>(null)
+    val connectionState: StateFlow<TdApi.ConnectionState?> = _connectionState.asStateFlow()
+    private val qrRefreshMutex = Mutex()
+
     private val _authErrors = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val authErrors = _authErrors.asSharedFlow()
 
@@ -267,6 +271,7 @@ object TdLib {
         // report its first auth state within milliseconds of Client.create and
         // a later reset would silently swallow it (login would hang forever).
         _authState.value = null
+        _connectionState.value = null
         _qrLink.value = null
         chatCache.clear()
         authJob?.cancel()
@@ -379,6 +384,59 @@ object TdLib {
         }
     }
 
+    /**
+     * A pending QR cannot be re-requested in WaitOtherDeviceConfirmation.
+     * Close the pending client, await its Closed event, and create a fresh
+     * pre-login database. Never delete an authenticated session.
+     */
+    suspend fun refreshPendingQr(context: Context): Boolean = qrRefreshMutex.withLock {
+        val state = _authState.value
+        if (state is TdApi.AuthorizationStateReady) return@withLock false
+        if (state is TdApi.AuthorizationStateWaitPhoneNumber) {
+            send(TdApi.RequestQrCodeAuthentication())
+            return@withLock true
+        }
+        if (state !is TdApi.AuthorizationStateWaitOtherDeviceConfirmation) return@withLock false
+        val old = client ?: return@withLock false
+        val completed = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val authorized = java.util.concurrent.atomic.AtomicBoolean(false)
+        val listener: (TdApi.Object) -> Unit = { update ->
+            if (update is TdApi.UpdateAuthorizationState) {
+                if (update.authorizationState is TdApi.AuthorizationStateReady) authorized.set(true)
+                if (update.authorizationState is TdApi.AuthorizationStateClosed) completed.complete(Unit)
+            }
+        }
+        withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
+            addListener(listener)
+            try {
+                if (_authState.value !is TdApi.AuthorizationStateWaitOtherDeviceConfirmation) return@withContext false
+                deliberateClose = true
+                authJob?.cancel()
+                authJob = null
+                old.send(TdApi.Close(), Client.ResultHandler { result ->
+                    if (result is TdApi.Error) completed.completeExceptionally(TdError.from(result))
+                })
+                val closed = kotlinx.coroutines.withTimeoutOrNull(12_000L) { completed.await(); true } ?: false
+                if (!closed) return@withContext false
+                synchronized(this@TdLib) { if (client === old) client = null }
+                if (!authorized.get()) {
+                    // Only the unconfirmed login DB is discarded. Local
+                    // preferences and the library/media files stay intact.
+                    File(context.filesDir, "tdlib").deleteRecursively()
+                    latestFiles.clear()
+                    liveMessages.clear()
+                    me = null
+                }
+                start(context.applicationContext)
+                !authorized.get()
+            } finally {
+                removeListener(listener)
+                deliberateClose = false
+                if (_authState.value is TdApi.AuthorizationStateClosed && client != null) onClientClosed()
+            }
+        }
+    }
+
     /** Fire-and-forget send (results/updates still flow through [dispatchUpdate]). */
     fun fire(function: TdApi.Function<*>) {
         client?.send(function, Client.ResultHandler { })
@@ -423,10 +481,12 @@ object TdLib {
                         _qrLink.value = st.link
                     is TdApi.AuthorizationStateReady ->
                         _qrLink.value = null
+                    is TdApi.AuthorizationStateWaitPhoneNumber -> _qrLink.value = null
                     is TdApi.AuthorizationStateClosed -> onClientClosed()
                     else -> Unit
                 }
             }
+            is TdApi.UpdateConnectionState -> _connectionState.value = o.state
             is TdApi.UpdateFile -> latestFiles[o.file.id] = o.file
             is TdApi.UpdateNewChat -> {
                 o.chat.title?.let { chatCache[o.chat.id] = o.chat }

@@ -779,20 +779,14 @@ class MainBrowseFragment : BrowseSupportFragment() {
             TdLib.start(activity.applicationContext)
         }
         if (TdLib.authState.value !is TdApi.AuthorizationStateReady) {
-            // Telegram sign-in needs a few seconds over the network; wait up to 30 s
-            status(activity, Language.t("Connecting to Telegram...", "Подключение к Telegram…"))
-            if (!waitForReady()) {
-                if (!sentToLogin) {
-                    sentToLogin = true
-                    activity.runOnUiThread {
-                        status(activity, null)
-                        startActivity(Intent(activity, LoginActivity::class.java))
-                    }
-                } else {
-                    status(activity, Language.t("Not connected yet - check your Telegram credentials", "Нет подключения — проверьте данные Telegram"))
+            if (!sentToLogin) {
+                sentToLogin = true
+                activity.runOnUiThread {
+                    startActivity(Intent(activity, QrLoginActivity::class.java))
+                    activity.finish()
                 }
-                return
             }
+            return
         }
         if (loading) return
         loading = true

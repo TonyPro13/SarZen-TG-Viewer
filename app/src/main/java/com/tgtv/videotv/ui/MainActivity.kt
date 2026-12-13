@@ -25,6 +25,11 @@ class MainActivity : FragmentActivity() {
             finish()
             return
         }
+        if (com.tgtv.videotv.td.TdLib.authState.value !is org.drinkless.tdlib.TdApi.AuthorizationStateReady) {
+            startActivity(android.content.Intent(this, QrLoginActivity::class.java))
+            finish()
+            return
+        }
         setContentView(R.layout.activity_main)
         statusView = findViewById(R.id.status)
         if (savedInstanceState == null) {
