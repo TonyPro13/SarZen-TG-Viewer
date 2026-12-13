@@ -27,11 +27,21 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-          cache-disabled: true
+          cache-disabled: false
       - name: Compile test APKs (personal API only)
         run: |
           gradle --version
-          gradle --no-daemon :app:assembleV7aDebug :app:assembleArm64Debug
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :app:assembleV7aDebug :app:assembleArm64Debug 2>&1 | tee /tmp/tonypro-gradle.log; then
+              exit 0
+            fi
+            if ! grep -Eq '429|Too Many Requests|Read timed out|Connection reset|503 Service' /tmp/tonypro-gradle.log || [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "Transient repository error; retrying dependency resolution."
+            sleep $((attempt * 30))
+          done
       - name: Verify APKs and copy
         run: |
           mkdir -p dist
