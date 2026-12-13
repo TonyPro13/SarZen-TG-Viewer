@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "TelegramVideoTV"
+rootProject.name = "SarZen-TG-Viewer"
 include(":app")
