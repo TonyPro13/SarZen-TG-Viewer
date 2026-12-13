@@ -55,7 +55,7 @@ object Credentials {
     }
 
     /** Cross-device sync (Saved Messages backup + progress bookmarks). On by default. */
-    fun syncOn(context: Context): Boolean = prefs(context).getBoolean(KEY_SYNC_ON, true)
+    fun syncOn(context: Context): Boolean = false
 
     fun setSyncOn(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean(KEY_SYNC_ON, on).apply()
@@ -123,7 +123,7 @@ object Credentials {
     }
 
     /** Metadata is on by default (built-in key); this is the manual off switch. */
-    fun tmdbDisabled(context: Context): Boolean = prefs(context).getBoolean(KEY_TMDB_DISABLED, false)
+    fun tmdbDisabled(context: Context): Boolean = true
 
     fun setTmdbDisabled(context: Context, disabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_TMDB_DISABLED, disabled).apply()
@@ -169,9 +169,7 @@ object Credentials {
      * compiled in (XOR-obfuscated), so web subtitles work out of the box; a
      * key entered manually still wins as a per-device override.
      */
-    fun openSubtitlesKey(context: Context): String? =
-        prefs(context).getString(KEY_OPENSUBS_KEY, null)?.takeIf { it.isNotBlank() }
-            ?: BakedApi.openSubtitlesKey().takeIf { it.isNotBlank() }
+    fun openSubtitlesKey(context: Context): String? = null
 
     fun setOpenSubtitlesKey(context: Context, key: String?) {
         prefs(context).edit()
